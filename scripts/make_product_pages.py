@@ -92,6 +92,24 @@ for p in P:
     open(os.path.join(outdir, p['u'] + '.html'), 'w', encoding='utf-8').write(out)
     urls.append(url)
 open(os.path.join(PUB, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{html.escape(u)}</loc></url>' for u in urls) + '</urlset>')
+
+# фід для Google Merchant Center (безкоштовні покази в Google Покупках): лише товари в наявності з ціною та фото
+def _x(t): return html.escape(str(t), quote=False)
+_items = []
+for p in P:
+    for v in p['v']:
+        if not ((v.get('q') or 0) > 0 and v.get('p')): continue
+        im = v.get('i') or p.get('image') or ''
+        if not im.startswith('http'): continue
+        sfx = ' ' + ' '.join(str(x) for x in (v.get('a') or {}).values()) if p.get('opts') and v.get('a') else ''
+        dsc = (p.get('desc') or D.get(p['id'], {}).get('d') or p['name'])[:4000]
+        _items.append('<item><g:id>' + _x(v.get('s') or v['c']) + '</g:id><g:title>' + _x((p['name'] + sfx)[:150]) + '</g:title><g:description>' + _x(dsc) + '</g:description>'
+            f'<g:link>{_x(site)}/p/{_x(p["u"])}?v={_x(v["c"])}</g:link><g:image_link>{_x(im)}</g:image_link><g:availability>in_stock</g:availability>'
+            f'<g:price>{v["p"]:.2f} UAH</g:price><g:condition>new</g:condition>' + (f'<g:brand>{_x(p["brand"])}</g:brand>' if p.get('brand') else '<g:identifier_exists>no</g:identifier_exists>')
+            + f'<g:product_type>{_x(p["category"])}</g:product_type></item>')
+open(os.path.join(PUB, 'feed.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Світлодар</title>'
+    f'<link>{_x(site)}</link><description>Електротовари та освітлення, Луцьк</description>' + ''.join(_items) + '</channel></rss>')
+print('Позицій у фіді Google Merchant:', len(_items))
 rb = os.path.join(PUB, 'robots.txt')
 open(rb, 'w', encoding='utf-8').write(f'User-agent: *\nDisallow: /admin\nSitemap: {site}/sitemap.xml\n')
 print(f'Сторінок товарів: {len(urls) - 5}; адреса сайту в sitemap: {site}')

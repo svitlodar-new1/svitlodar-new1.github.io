@@ -76,3 +76,8 @@ update_catalog.bat
 Проєкт Cloudflare Pages підключений до цього репозиторію. Налаштування збірки: **Build command** `python3 scripts/make_product_pages.py "$SITE_URL"`, **Build output directory** `public`, змінна середовища `SITE_URL` (адреса сайту, наприклад `https://svitlodar.pages.dev`, а з власним доменом — `https://ваш-домен.ua`). Кожен push у `main` публікує сайт автоматично.
 
 Якщо Cloudflare відкрив створення як **Workers** (а не Pages): у репозиторії є `wrangler.jsonc` (ім'я `svitlodar`, статичні файли з `public`). Project name = `svitlodar`, Build command `python3 scripts/make_product_pages.py "$SITE_URL"`, Deploy command `npx wrangler deploy`.
+
+## Google Merchant, пошук, резервна копія
+- `public/feed.xml` — фід товарів для Google Merchant Center (генерується під час збірки; адреса `https://ВАШ-ДОМЕН/feed.xml`). Додати: merchants.google.com → Products → Feeds → Scheduled fetch.
+- Пошук на сайті розуміє російські слова, схожі літери, закінчення та синоніми (список `SYN` у `public/index.html`).
+- `.github/workflows/backup-catalog.yml` — щоденна копія каталогу з Firestore (потрібен секрет `FIREBASE_SERVICE_ACCOUNT`); файл у Actions → запуск → Artifacts → `catalog-backup`. Замовлення (персональні дані) в копію не потрапляють.

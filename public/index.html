@@ -196,10 +196,15 @@ function applyStock(){const all=$("ord").checked;items.forEach(p=>{
   p.v=all?p._all:p._all.filter(v=>v.q>0);
   p.opts=p._o.filter(o=>new Set(p.v.map(v=>(v.a||{})[o])).size>1);
   p._m=Math.min(...p.v.map(v=>v.p||1e12));p._st=p.v.some(v=>v.q>0);
-  p._s=[p.name,p.brand,p.category,...p.v.flatMap(v=>[v.c,v.s,...Object.values(v.a||{})])].join(" ").toLowerCase()})}
+  p._s=nz([p.name,p.brand,p.category,...p.v.flatMap(v=>[v.c,v.s,...Object.values(v.a||{})])].join(" "))})}
+// розумний пошук: російські/українські форми, схожі літери, закінчення, синоніми
+function nz(s){return String(s).toLowerCase().replace(/ё/g,"е").replace(/[иыї]/g,"і").replace(/э/g,"е").replace(/[ъь'’ʼ`]/g,"").replace(/[aceopxyi]/g,c=>({a:"а",c:"с",e:"е",o:"о",p:"р",x:"х",y:"у",i:"і"})[c])}
+function stem(w){return w.length>=8?w.slice(0,-2):w.length>=5?w.slice(0,-1):w}
+var SYN={};[["асфора","asfora"],["шнейдер","schneider"],["шнайдер","schneider"],["легран","legrand"],["хагер","hager"],["чинт","chint"],["чінт","chint"],["видекс","videx"],["відекс","videx"],["делюкс","delux"],["делюкс","delux"],["осрам","osram"],["филипс","philips"],["філіпс","philips"],["ледванс","ledvance"],["феррон","feron"],["ферон","feron"],["автомат","автоматичний","вимикач"],["вимикач","выключатель"],["выключатель","вимикач"],["светильник","світильник"],["светильники","світильник"],["лампочка","лампа"],["лампочки","лампа"],["лед","led"],["led","лед"],["провод","провід","кабель"],["провід","кабель"],["удлинитель","подовжувач"],["щиток","щит"],["розетка","розетк"],["рубильник","роз'єднувач"],["узо","дифзахист"],["дифавтомат","диф"],["прожектор","світлодіодний прожектор"],["фонарь","ліхтар"],["фонарик","ліхтар"],["ліхтарик","ліхтар"],["гирлянда","гірлянд"],["гирлянды","гірлянд"],["батарейка","батарейк"],["батарейки","елемент живлення"],["переноска","подовжувач"],["тройник","трійник"],["патрон","цоколь"]].forEach(a=>{SYN[nz(a[0])]=a.slice(1)});
+function alts(w){const n=nz(w);return [stem(n),...(SYN[n]||[]).map(x=>stem(nz(x)))]}
 function list(){const q=$("q").value.trim().toLowerCase(),b=$("fb").value,so=$("so").value,a=parseFloat($("pmin").value)||0,z=parseFloat($("pmax").value)||1e12;
   const gc=grp?(GROUPS.find(g=>g[0]===grp)||[0,[]])[1]:null;
-  let l=items.filter(p=>p.v.length&&(!favMode||favs.has(p.id))&&(!cat||p.category===cat)&&(!gc||gc.includes(p.category))&&(!b||p.brand===b)&&(p._m>=a||p._m>1e11)&&(p._m<=z||(p._m>1e11&&z>=1e12))&&(!q||q.split(/\s+/).every(w=>p._s.includes(w))));
+  let l=items.filter(p=>p.v.length&&(!favMode||favs.has(p.id))&&(!cat||p.category===cat)&&(!gc||gc.includes(p.category))&&(!b||p.brand===b)&&(p._m>=a||p._m>1e11)&&(p._m<=z||(p._m>1e11&&z>=1e12))&&(!q||q.split(/\s+/).every(w=>alts(w).some(x=>p._s.includes(x)))));
   if(so==="a")l.sort((x,y)=>x._m-y._m);else if(so==="d")l.sort((x,y)=>(y._m>1e11?0:y._m)-(x._m>1e11?0:x._m));else if(so==="n")l.sort((x,y)=>x.name.localeCompare(y.name,"uk"));
   return l}
 const sel={};

@@ -387,6 +387,19 @@ for p in products:
     if texts and not dd.get('d') and not p.get('desc'):
         dd['d'] = texts.most_common(1)[0][0]; _st['desc'] += 1
 print('Зі старого сайту додано:', dict(_st))
+# бренд за назвою для позицій, де 1С його не вказує (лише безпечні, однозначні збіги)
+_BR = [(r'(?<![A-Za-z])(?:PRO-|AP-)?UEA(?![A-Za-z])|(?<![А-Яа-яІіЇїЄє])УЕА(?![А-Яа-яІіЇїЄє])', 'УЕА'), (r'ENERGIO', 'ENERGIO'), (r'SICAME', 'SICAME'),
+    (r'PLANK', 'PLANK'), (r'ЕЛЕКТРО-К', 'Електро-К'), (r'(?<![A-Za-z])SEZ(?![A-Za-z])', 'SEZ'), (r'Nilson', 'Nilson'), (r'BOROFONE', 'Borofone'),
+    (r'ZUBR', 'ZUBR'), (r'Horoz', 'Horoz'), (r'(?<![A-Za-z])ORNO(?![A-Za-z])', 'ORNO'), (r'Marel', 'Marel'), (r'ZIPLEX', 'ZIPLEX'),
+    (r'ETITEC', 'ETI'), (r'SYLVANIA', 'Sylvania'), (r'SUNDY', 'SUNDY'), (r'(?<![A-Za-z])Deye(?![A-Za-z])', 'Deye'), (r'NIMBOT', 'NIMBOT'),
+    (r'TOSUNLUX', 'TOSUNlux'), (r'SINOTIMER', 'SINOTIMER'), (r'Білмакс', 'Білмакс'), (r'(?<![A-Za-z])ACKO(?![A-Za-z])', 'АСКО')]
+_nb = 0
+for _p in products:
+    if not _p['brand']:
+        for _rx, _b in _BR:
+            if re.search(_rx, _p['name'], re.I if _b not in ('УЕА',) else 0):
+                _p['brand'] = _b; _nb += 1; break
+print('Бренд визначено за назвою:', _nb)
 json.dump(products, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump(details, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'details.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(f'Позицій: {len(products)} (з вибором варіантів: {multi}, окремих: {single}); варіантів усього: {len(rows)}')

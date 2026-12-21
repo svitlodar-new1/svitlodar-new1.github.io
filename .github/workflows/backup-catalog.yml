@@ -1,0 +1,29 @@
+name: Backup catalog
+on:
+  schedule:
+    - cron: "40 2 * * *"        # щодня вночі (UTC)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install firebase-admin
+      - name: Export catalog from Firestore
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          mkdir -p sync backup
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > sync/serviceAccount.json
+          python scripts/backup_catalog.py sync/serviceAccount.json backup/catalog.json
+          rm -f sync/serviceAccount.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-backup
+          path: backup/catalog.json
+          retention-days: 30
