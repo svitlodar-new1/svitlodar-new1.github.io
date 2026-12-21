@@ -40,6 +40,16 @@ for p in new:
                 if not p.get('image') or p['image'].startswith('http'): p['image'] = v['i']
                 break
 print(f'Фото з папки public\\img прив’язано до варіантів: {loc}')
+# додаткові посилання на фото: data/photos_extra.json {код 1С: посилання}; наповнюється скриптом import_photo_links.py
+xf = os.path.join(BASE, 'data', 'photos_extra.json')
+if os.path.exists(xf):
+    extra, n = json.load(open(xf, encoding='utf-8')), 0
+    for p in new:
+        for v in p['v']:
+            if v['c'] in extra and not v.get('i'):
+                v['i'] = extra[v['c']]; n += 1
+                if not p.get('image'): p['image'] = v['i']
+    print(f'Додаткових фото за посиланнями: {n}')
 json.dump(new, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 if pages: subprocess.run([sys.executable, os.path.join(BASE, 'scripts', 'make_product_pages.py')])   # сторінки товарів і sitemap
 if dry: sys.exit(f'Пробний запуск: зібрано {len(new)} позицій, на сайт нічого не відправлено.')
