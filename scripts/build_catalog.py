@@ -366,6 +366,27 @@ for key, group in groups.items():
 
 # однакові id/назви не повинні конфліктувати
 ids = collections.Counter(p['id'] for p in products); assert max(ids.values()) == 1
+# доповнення зі старого сайту: фото, описи, характеристики (data/salesbox_extra.json) та посилання на фото (data/photos_extra.json)
+_dd = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
+_xf, _pf = os.path.join(_dd, 'salesbox_extra.json'), os.path.join(_dd, 'photos_extra.json')
+X = json.load(open(_xf, encoding='utf-8')) if os.path.exists(_xf) else {}
+PX = json.load(open(_pf, encoding='utf-8')) if os.path.exists(_pf) else {}
+_st = collections.Counter()
+for p in products:
+    dd = details.setdefault(p['id'], {'d': '', 'cs': [], 'vs': {}})
+    texts = collections.Counter()
+    for v in p['v']:
+        c = v['c'].strip(); x = X.get(c, {})
+        pic = PX.get(c) or x.get('p')
+        if pic and not v.get('i') and not p.get('image'):
+            v['i'] = pic; p['image'] = pic; _st['photo'] += 1
+        if x.get('d'): texts[x['d']] += 1
+        vd = dd['vs'].setdefault(c, {}) if (x.get('sp') or x.get('b')) else dd['vs'].get(c, {})
+        if x.get('b') and not vd.get('b'): vd['b'] = x['b']
+        if x.get('sp') and not vd.get('sp'): vd['sp'] = x['sp']; _st['spec'] += 1
+    if texts and not dd.get('d') and not p.get('desc'):
+        dd['d'] = texts.most_common(1)[0][0]; _st['desc'] += 1
+print('Зі старого сайту додано:', dict(_st))
 json.dump(products, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump(details, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'details.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(f'Позицій: {len(products)} (з вибором варіантів: {multi}, окремих: {single}); варіантів усього: {len(rows)}')
