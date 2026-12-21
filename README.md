@@ -74,3 +74,5 @@ update_catalog.bat
 ---
 ## Хостинг: Cloudflare Pages
 Проєкт Cloudflare Pages підключений до цього репозиторію. Налаштування збірки: **Build command** `python3 scripts/make_product_pages.py "$SITE_URL"`, **Build output directory** `public`, змінна середовища `SITE_URL` (адреса сайту, наприклад `https://svitlodar.pages.dev`, а з власним доменом — `https://ваш-домен.ua`). Кожен push у `main` публікує сайт автоматично.
+
+Якщо Cloudflare відкрив створення як **Workers** (а не Pages): у репозиторії є `wrangler.jsonc` (ім'я `svitlodar`, статичні файли з `public`). Project name = `svitlodar`, Build command `python3 scripts/make_product_pages.py "$SITE_URL"`, Deploy command `npx wrangler deploy`.
