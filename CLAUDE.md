@@ -7,7 +7,7 @@
 - Каталог: `products.json` + `details.json` у корені (будуються з 1С-вигрузок скриптом `scripts/build_catalog.py`). Сторінки товарів `public/p/*.html`, `product.html`, `404.html`, `order.html`, `sitemap.xml`, `robots.txt` генерує `scripts/make_product_pages.py` (на CI — під час публікації; локально — для перевірки).
 - Нова пошта: `scripts/np_sync.py` створює `public/np/*` (потрібен ключ НП локально). Залишки: `scripts/sync.py` (потрібні `sync/ao.xls`, `sync/le.xls`, `sync/serviceAccount.json` — лише на комп'ютері власника).
 - Оплата LiqPay і Telegram-сповіщення: `functions/` (потребує Firebase Blaze; зараз вимкнено, `onlinePay:false` у `public/fb.js`).
-- Публікація: push у `main` → GitHub Actions (`.github/workflows/pages.yml`) → GitHub Pages. Альтернатива: `firebase deploy` (є `firebase.json`).
+- Публікація: Cloudflare Pages підключений до репозиторію (git integration): кожен push у `main` → збірка `python3 scripts/make_product_pages.py "$SITE_URL"` → папка `public`. `public/_redirects` і `_headers` — правила Cloudflare. Автооновлення залишків — GitHub Actions (`sync-stock.yml`). Альтернатива: `firebase deploy` (є `firebase.json`).
 
 ## Правила
 - Секрети (serviceAccount, ключі НП/LiqPay/Telegram) у репозиторій не потрапляють (`.gitignore`).

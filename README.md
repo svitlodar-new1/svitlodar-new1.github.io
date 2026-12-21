@@ -69,3 +69,8 @@ update_catalog.bat
 Назва вкладення або тема листа має містити «АО» чи «ЛЕ». Якщо 1С шле листи без перевірки DKIM/SPF, додайте змінну (Variables) `REQUIRE_AUTH` зі значенням `0`.
 Запустити вручну: вкладка Actions → «Sync stock from 1C» → Run workflow.
 Фото: покладіть файли `АРТИКУЛ.jpg` у папку `public/img` (GitHub: Add file → Upload files). Сайт показує їх першими, нічого більше прив'язувати не треба.
+
+
+---
+## Хостинг: Cloudflare Pages
+Проєкт Cloudflare Pages підключений до цього репозиторію. Налаштування збірки: **Build command** `python3 scripts/make_product_pages.py "$SITE_URL"`, **Build output directory** `public`, змінна середовища `SITE_URL` (адреса сайту, наприклад `https://svitlodar.pages.dev`, а з власним доменом — `https://ваш-домен.ua`). Кожен push у `main` публікує сайт автоматично.
