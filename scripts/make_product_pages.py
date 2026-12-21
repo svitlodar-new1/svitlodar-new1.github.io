@@ -14,6 +14,7 @@ P = json.load(open(os.path.join(BASE, 'products.json'), encoding='utf-8'))
 dp = os.path.join(BASE, 'details.json')
 D = json.load(open(dp, encoding='utf-8')) if os.path.exists(dp) else {}
 if os.path.exists(dp): shutil.copyfile(dp, os.path.join(PUB, 'details.json'))
+shutil.copyfile(os.path.join(BASE, 'products.json'), os.path.join(PUB, 'products.json'))   # запасне джерело, якщо товару немає в базі
 
 idx = open(os.path.join(PUB, 'index.html'), encoding='utf-8').read()
 style = re.search(r'<style>.*?</style>', idx, re.S).group(0)

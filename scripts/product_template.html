@@ -142,6 +142,7 @@ ALL=await catalog();
 if(P){const live=ALL.find(x=>x.id===P.id);if(live){P=live;if(!P.v.some(v=>v.c===sel))sel=null;if(QV&&P.v.some(v=>v.c===QV)&&!sel)sel=QV;draw()}else drawRel()}
 else{const slug=new URLSearchParams(location.search).get("s")||decodeURIComponent(location.pathname.replace(/\/+$/,"").split("/").pop());
   P=ALL.find(x=>x.u===slug||x.id===slug);
+  if(!P){try{P=(await (await fetch("/products.json")).json()).find(x=>x.u===slug||x.id===slug)}catch{}}
   if(!P)$("pg").innerHTML='<div class="sec"><h2>Товар не знайдено</h2><p>Можливо, його вже немає в каталозі. <a href="/" style="color:var(--ac);font-weight:700">Перейти до каталогу →</a></p></div>';
   else{try{D=(await (await fetch("/details.json")).json())[P.id]||{}}catch{}start()}}
 </script>
