@@ -94,6 +94,11 @@ for p in P:
     urls.append(url)
 open(os.path.join(PUB, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{html.escape(u)}</loc></url>' for u in urls) + '</urlset>')
 
+# перелік власних фото в public/img (ім'я = артикул або код 1С), щоб сайт не робив марних запитів
+_imgd = os.path.join(PUB, 'img')
+_loc = {os.path.splitext(f)[0]: f for f in sorted(os.listdir(_imgd)) if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')) and not f.startswith(('banner', 'logo'))} if os.path.isdir(_imgd) else {}
+json.dump(_loc, open(os.path.join(_imgd, 'list.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+print('Власних фото в public/img:', len(_loc))
 # фід для Google Merchant Center (безкоштовні покази в Google Покупках): лише товари в наявності з ціною та фото
 def _x(t): return html.escape(str(t), quote=False)
 _items = []

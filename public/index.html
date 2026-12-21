@@ -150,6 +150,7 @@ a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#
 
 <script type="module">
 import {db,fs,SHOP} from "./fb.js";
+let LOCAL={};try{LOCAL=await (await fetch("/img/list.json")).json()}catch{}
 const $=i=>document.getElementById(i);
 const GROUPS=[["Автоматика",["Автоматичні вимикачі","Автоматика та захист","Кнопки та пости керування","Лічильники","Датчики"]],["Освітлення",["Лампи","Світильники","Аксесуари для освітлення","Гірлянди"]],["Електрофурнітура",["Розетки та вилки","Вимикачі","Рамки"]],["Кабель",["Кабель і провід"]],["Монтажна продукція",["Кріплення","Клеми та арматура","Інструмент та оснастка"]],["Бокси та щити",["Щити та коробки"]],["Кабельні системи",["Лотки та кабель-канали","Ізоляція та гофра"]],["Мобільні аксесуари",["Дата-кабелі","Зарядні пристрої","Автотримачі","Навушники та аудіо"]],["Батарейки та акумулятори",["Батарейки"]],["Інше",["Інше"]]];
 let items=[],byCode={},cart={},favs=new Set(),grp="",cat="",page=1,dense=false,favMode=false;
@@ -188,7 +189,7 @@ function save(){try{localStorage.setItem("cart2",JSON.stringify(cart));localStor
 const sch=(p,v)=>/schneider/i.test(p.brand||"")&&/^[A-Z0-9]{6,}$/i.test(v.s||"")?["https://download.schneider-electric.com/files?p_Doc_Ref="+encodeURIComponent(v.s)+"_IOP-Default-SE&p_File_Type=rendition_1500_jpg"]:[];
 function photo(p,v,box,fallbackIcon){
   const fn=s=>String(s).replace(/[^\p{L}\p{N}._-]/gu,"_");
-  const srcs=[...new Set([...[v.s,v.c].filter(Boolean).map(fn).map(n=>"/img/"+encodeURIComponent(n)+".jpg"),v.i,p.image,...sch(p,v)].filter(Boolean))];   // спершу власне фото з папки img (за артикулом або кодом 1С), потім зовнішнє посилання
+  const srcs=[...new Set([...[v.s,v.c].filter(Boolean).map(fn).map(n=>LOCAL[n]).filter(Boolean).map(f=>"/img/"+encodeURIComponent(f)),v.i,p.image,...sch(p,v)].filter(Boolean))];   // спершу власне фото з папки img (за артикулом або кодом 1С), потім зовнішнє посилання
   (function t(k){if(k>=srcs.length)return;const i=document.createElement("img");i.alt=p.name||"";i.loading="lazy";i.style.opacity=0;
     i.onload=()=>{box.querySelector("svg")?.remove();i.style.opacity=1};i.onerror=()=>{i.remove();t(k+1)};i.src=srcs[k];box.append(i)})(0)}
 function index(){byCode={};items.forEach(p=>{p._all=p.v||[];p._o=p.opts||[];p._all.forEach(v=>{byCode[v.c]={p,v}})});applyStock()}
