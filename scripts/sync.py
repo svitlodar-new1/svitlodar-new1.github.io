@@ -57,6 +57,9 @@ for i in range(old_parts):
     d = db.collection('catalog').document(f'c{i}').get()
     if d.exists: existing += d.to_dict().get('items', [])
 ex = {p['id']: p for p in existing}
+base_n = len([e for e in existing if not str(e.get('id', '')).startswith('n')])
+if base_n and len(new) < 0.7 * base_n and '--force' not in sys.argv:   # захист від битого або неповного файлу
+    sys.exit(f'Зупинено: у новому каталозі {len(new)} позицій, на сайті {base_n}. Схоже, вигрузка з 1С неповна. Перевірте файли (щоб все одно оновити: --force).')
 for p in new:   # зберігаємо фото й опис, додані вручну в адмінці
     e = ex.get(p['id'])
     if e:

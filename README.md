@@ -56,3 +56,16 @@ update_catalog.bat
 ```
 Скрипт зменшить фото до 900 px, збереже їх як `public\img\АРТИКУЛ.jpg` і виведе звіт: скільки знайдено й скільки не збіглося за артикулом. Фото з `public\img` автоматично прив'язуються при кожному оновленні.
 3. Якщо вигрузки немає, покладіть у папку файли з іменем за артикулом (`MCN116.jpg`) і запустіть ту саму команду.
+
+
+---
+## Автооновлення залишків з 1С через пошту (GitHub Actions, без Python на комп'ютері)
+1С шле на пошту двічі на день (або частіше) два листи з xls-звітами (АО та ЛЕ). Кожні 2 години робот на GitHub забирає свіжі файли з пошти, збирає каталог і оновлює базу Firebase. Робота: `.github/workflows/sync-stock.yml`, `scripts/fetch_mail.py`, `scripts/sync.py`.
+Потрібні секрети в GitHub: Settings → Secrets and variables → Actions → New repository secret:
+- `GMAIL_USER` — svitlodarlutsk@gmail.com
+- `GMAIL_APP_PASSWORD` — «пароль застосунку» Google (myaccount.google.com → Безпека → Двоетапна перевірка → Паролі застосунків)
+- `ALLOWED_SENDERS` — адреса, з якої 1С надсилає листи (кілька через кому)
+- `FIREBASE_SERVICE_ACCOUNT` — повний вміст JSON-ключа Firebase (Налаштування проєкту → Облікові записи служби → Створити ключ)
+Назва вкладення або тема листа має містити «АО» чи «ЛЕ». Якщо 1С шле листи без перевірки DKIM/SPF, додайте змінну (Variables) `REQUIRE_AUTH` зі значенням `0`.
+Запустити вручну: вкладка Actions → «Sync stock from 1C» → Run workflow.
+Фото: покладіть файли `АРТИКУЛ.jpg` у папку `public/img` (GitHub: Add file → Upload files). Сайт показує їх першими, нічого більше прив'язувати не треба.

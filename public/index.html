@@ -187,7 +187,7 @@ function save(){try{localStorage.setItem("cart2",JSON.stringify(cart));localStor
   const n=Object.values(cart).reduce((a,b)=>a+b,0);$("cc").textContent=n||"";$("cc").dataset.n=n;$("fc").textContent=favs.size||""}
 function photo(p,v,box,fallbackIcon){
   const fn=s=>String(s).replace(/[^\p{L}\p{N}._-]/gu,"_");
-  const srcs=(v.i||p.image)?[v.i||p.image]:[...new Set([v.s,v.c].filter(Boolean).map(fn))].map(n=>"/img/"+encodeURIComponent(n)+".jpg");
+  const srcs=[...new Set([...[v.s,v.c].filter(Boolean).map(fn).map(n=>"/img/"+encodeURIComponent(n)+".jpg"),v.i,p.image].filter(Boolean))];   // спершу власне фото з папки img (за артикулом або кодом 1С), потім зовнішнє посилання
   (function t(k){if(k>=srcs.length)return;const i=document.createElement("img");i.alt=p.name||"";i.loading="lazy";i.style.opacity=0;
     i.onload=()=>{box.querySelector("svg")?.remove();i.style.opacity=1};i.onerror=()=>{i.remove();t(k+1)};i.src=srcs[k];box.append(i)})(0)}
 function index(){byCode={};items.forEach(p=>{p._all=p.v||[];p._o=p.opts||[];p._all.forEach(v=>{byCode[v.c]={p,v}})});applyStock()}

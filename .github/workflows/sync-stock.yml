@@ -1,0 +1,33 @@
+name: Sync stock from 1C
+on:
+  schedule:
+    - cron: "17 */2 * * *"     # кожні 2 години (UTC)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sync-stock
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl xlrd firebase-admin pillow
+      - name: Fetch 1C reports from Gmail
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALLOWED_SENDERS: ${{ secrets.ALLOWED_SENDERS }}
+          REQUIRE_AUTH: ${{ vars.REQUIRE_AUTH }}
+        run: python scripts/fetch_mail.py
+      - name: Update catalog in Firestore
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > sync/serviceAccount.json
+          python scripts/sync.py
+          rm -f sync/serviceAccount.json
