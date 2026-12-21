@@ -1,0 +1,11 @@
+# секрети й локальні файли — НІКОЛИ не комітити
+sync/
+data/np_key.txt
+serviceAccount*.json
+*.key
+node_modules/
+# генерується під час публікації
+public/p/
+public/details.json
+public/site.css
+public/product.js.bak

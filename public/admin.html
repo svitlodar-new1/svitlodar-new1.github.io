@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Світлодар — адмінка</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#64707d;--bd:#dfe3e8;--ac:#f5a300;--acx:#1b1f24;--no:#d64545}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--tx:#eceff3;--mut:#9aa5b1;--bd:#2d333b;--acx:#14171b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:16px}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}button.d{color:var(--no);border-color:var(--no)}
+.r{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.r>.n{flex:1;min-width:0}.m{color:var(--mut);font-size:12px}.r img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px}
+.o{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);width:min(640px,96vw);max-height:92vh;overflow:auto;padding:16px}
+dialog::backdrop{background:#0008}dialog label{display:block;font-size:12px;color:var(--mut);margin-top:8px}dialog input,dialog textarea{width:100%}
+.vr{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;padding-bottom:6px;border-bottom:1px solid var(--bd)}.vr input{padding:5px 6px}
+.row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+</style>
+</head>
+<body><div class="w">
+<div id="login"><h2>Світлодар: адмінка</h2><button class="p" id="in">Увійти через Google</button></div>
+<div id="app" hidden>
+<div class="bar"><b id="who"></b><button id="out">Вийти</button><span style="flex:1"></span>
+<button id="tp">Товари</button><button id="to">Замовлення</button></div>
+<div id="msg" class="m"></div>
+<section id="sp"><div class="bar">
+<input id="q" type="search" placeholder="Пошук" style="flex:1">
+<button id="add">+ Додати товар</button>
+<button id="imp">Імпорт products.json</button><button id="impr" class="d">Замінити весь каталог</button><input type="file" id="file" accept=".json" hidden>
+<button class="p" id="save">Зберегти каталог</button></div>
+<div id="pl"></div></section>
+<section id="so" hidden><div id="ol"></div></section>
+</div></div>
+
+<dialog id="dlg"><h3 id="dt" style="margin:0"></h3>
+<label>Назва<input id="f_name"></label><label>Бренд<input id="f_brand"></label>
+<label>Категорія<input id="f_category"></label><label>Опис<textarea id="f_desc" rows="2"></textarea></label>
+<label>Фото (шлях /img/… або посилання)<input id="f_image"></label>
+<label>Варіанти (код 1С, артикул, ціна, кількість; порожня кількість = під замовлення)</label>
+<div id="vl"></div><button id="addv" style="margin-top:6px">+ варіант</button>
+<div class="row"><button class="d" id="del" hidden>Видалити</button><button id="cx">Скасувати</button><button class="p" id="ok">Готово</button></div>
+</dialog>
+
+<script type="module">
+import {db,fs,au,auth} from "./fb.js";
+const $=i=>document.getElementById(i);
+let items=[],edit=null,arm=false,loaded=false,oldParts=0,vrows=[];
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const say=t=>$("msg").textContent=t;
+$("in").onclick=()=>au.signInWithPopup(auth,new au.GoogleAuthProvider());
+$("out").onclick=()=>au.signOut(auth);
+au.onAuthStateChanged(auth,u=>{$("login").hidden=!!u;$("app").hidden=!u;if(u){$("who").textContent=u.email;init()}});
+$("tp").onclick=()=>{$("sp").hidden=false;$("so").hidden=true};
+$("to").onclick=()=>{$("sp").hidden=true;$("so").hidden=false;orders()};
+
+async function init(){
+  if(loaded)return;
+  try{
+    const m=await fs.getDoc(fs.doc(db,"catalog","meta"));
+    if(m.exists()){oldParts=m.data().parts;const ps=await Promise.all(Array.from({length:oldParts},(_,i)=>fs.getDoc(fs.doc(db,"catalog","c"+i))));items=ps.flatMap(d=>d.exists()?d.data().items:[])}
+    loaded=true;say(items.length+" позицій у каталозі.");rp()
+  }catch(e){say("Немає доступу. Увійдіть з email адміністратора (він має збігатися з firestore.rules).")}}
+const stock=p=>p.v.reduce((a,v)=>a+(v.q||0),0);
+function rp(){
+  const q=$("q").value.trim().toLowerCase(),box=$("pl");box.textContent="";
+  items.filter(p=>!q||[p.name,p.brand,p.category,...p.v.map(v=>v.c+" "+v.s)].join(" ").toLowerCase().includes(q)).slice(0,100).forEach(p=>{
+    const r=el("div","r"),n=el("div","n");
+    n.append(el("div",null,p.name||""),el("div","m",[p.brand,p.category,p.v.length+" варіант(ів)","від "+(Math.min(...p.v.map(v=>v.p||1e9))||0)+" грн"].join(" · ")));
+    const b=el("button",null,"Редагувати");b.onclick=()=>open(p);r.append(n,b);box.append(r)});}
+$("q").oninput=rp;
+
+const parseA=t=>Object.fromEntries(t.split(";").map(x=>x.split("=").map(y=>y.trim())).filter(a=>a[0]&&a[1]));
+const fmtA=a=>Object.entries(a||{}).map(([k,v])=>k+"="+v).join("; ");
+function vrow(v){
+  const r=el("div","vr"),mk=(ph,val,w)=>{const i=document.createElement("input");i.placeholder=ph;i.value=val==null?"":val;i.style.width=w;return i};
+  const o={c:mk("Код 1С",v.c,"90px"),s:mk("Артикул",v.s,"90px"),a:mk("Параметри: Струм=16 А; Колір=білий",fmtA(v.a),"100%"),p:mk("Ціна",v.p,"70px"),q:mk("К-сть",v.q,"60px")};
+  o.src=v;const x=el("button","d","×");x.onclick=()=>{vrows.splice(vrows.indexOf(o),1);r.remove()};
+  r.append(o.c,o.s,o.p,o.q,x,o.a);vrows.push(o);$("vl").append(r)}
+function open(p){
+  edit=p||null;arm=false;vrows=[];$("vl").textContent="";
+  $("dt").textContent=p?"Редагування":"Нова позиція";
+  ["name","brand","category","desc","image"].forEach(k=>$("f_"+k).value=p&&p[k]||"");
+  (p?p.v:[{c:"",s:"",p:"",q:null,a:{}}]).forEach(vrow);
+  $("del").hidden=!p;$("del").textContent="Видалити";$("dlg").showModal()}
+$("addv").onclick=()=>vrow({c:"",s:"",p:"",q:null,a:{}});
+$("add").onclick=()=>open(null);$("cx").onclick=()=>$("dlg").close();
+$("ok").onclick=()=>{
+  const d={};["name","brand","category","desc","image"].forEach(k=>d[k]=$("f_"+k).value.trim());
+  if(!d.name)return;
+  d.v=vrows.map(o=>({...o.src,c:o.c.value.trim()||("n"+Math.random().toString(36).slice(2,8)),s:o.s.value.trim(),p:parseFloat(o.p.value)||0,
+    q:o.q.value.trim()===""?null:(parseInt(o.q.value)||0),a:parseA(o.a.value)}));
+  if(!d.v.length)return;
+  d.opts=[...new Set(d.v.flatMap(v=>Object.keys(v.a)))].filter(k=>new Set(d.v.map(v=>v.a[k])).size>1);
+  d.v.forEach(v=>{v.a=Object.fromEntries(d.opts.filter(k=>v.a[k]).map(k=>[k,v.a[k]]))});
+  if(edit)Object.assign(edit,d);else items.unshift({id:"n"+Date.now().toString(36),...d});
+  $("dlg").close();say("● Є незбережені зміни");rp()};
+$("del").onclick=()=>{if(!arm){arm=true;$("del").textContent="Точно видалити?";return}
+  items.splice(items.indexOf(edit),1);$("dlg").close();say("● Є незбережені зміни");rp()};
+
+let repl=false;$("imp").onclick=()=>{repl=false;$("file").click()};$("impr").onclick=()=>{repl=true;$("file").click()};
+$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{let a=JSON.parse(await f.text());if(!Array.isArray(a))a=[];const bad=a.length-(a=a.filter(d=>d&&d.id&&d.name&&Array.isArray(d.v)&&d.v.length)).length;
+    if(!a.length){say("Цей файл не в форматі сайту (немає полів id, name, v). Це не products.json. Якщо це файл зі старого сайту, надішліть його в чат Claude, він його перетворить.");return}
+    if(repl){items=a;say(`Каталог замінено файлом: ${a.length} позицій. Тепер натисніть «Зберегти каталог».`);rp();return}
+    let n=0,u=0;const m=new Map(items.map(p=>[p.id,p]));
+    a.forEach(d=>{const ex=m.get(d.id);if(ex){["image","desc"].forEach(k=>{if(!d[k]&&ex[k])d[k]=ex[k]});Object.assign(ex,d);u++}else{items.push(d);n++}});
+    say(`Імпорт: додано ${n}, оновлено ${u}${bad?", пропущено "+bad:""}. Тепер натисніть «Зберегти каталог».`);rp()}catch{say("Файл не схожий на products.json")}};
+$("save").onclick=async()=>{
+  say("Збереження…");
+  const chunks=[];let cur=[],size=0;
+  items.forEach(p=>{const s=new Blob([JSON.stringify(p)]).size;if(size+s>600000&&cur.length){chunks.push(cur);cur=[];size=0}cur.push(p);size+=s});
+  if(cur.length)chunks.push(cur);
+  try{
+    for(let i=0;i<chunks.length;i++)await fs.setDoc(fs.doc(db,"catalog","c"+i),{items:chunks[i]});
+    for(let i=chunks.length;i<oldParts;i++)await fs.deleteDoc(fs.doc(db,"catalog","c"+i));
+    await fs.setDoc(fs.doc(db,"catalog","meta"),{version:Date.now(),parts:chunks.length});
+    oldParts=chunks.length;say("Збережено ("+items.length+" позицій). Покупці бачать оновлений каталог.")
+  }catch(e){say("Не вдалося зберегти: "+(e.code||e.message))}};
+
+async function orders(){
+  const box=$("ol");box.textContent="Завантаження…";
+  try{const s=await fs.getDocs(fs.query(fs.collection(db,"orders"),fs.orderBy("createdAt","desc"),fs.limit(100)));
+    box.textContent="";if(s.empty)box.textContent="Замовлень поки немає.";
+    s.forEach(d=>{const o=d.data(),c=el("div","o"),t=o.createdAt?o.createdAt.toDate().toLocaleString("uk-UA"):"";
+      c.append(el("b",null,`№${d.id.slice(0,6).toUpperCase()} · ${t}`),
+        el("div",null,`${o.name}, ${o.phone}`),el("div","m",o.delivery||""),el("div","m",o.payment?"Оплата: "+o.payment:""),el("div","m",o.comment||""));
+      (o.items||[]).forEach(x=>c.append(el("div",null,`${x.name} × ${x.qty} = ${x.price*x.qty} грн`)));
+      c.append(el("b",null,"Разом: "+o.total+" грн"));
+      const s2=document.createElement("select");[["new","Нове"],["processed","В роботі"],["shipped","Відправлено"],["done","Виконано"],["cancelled","Скасовано"]].forEach(([v,l])=>{const x=el("option",null,l);x.value=v;s2.append(x)});
+      s2.value=o.status;s2.onchange=()=>fs.updateDoc(d.ref,{status:s2.value});s2.style.marginLeft="10px";c.append(s2);box.append(c)})}
+  catch(e){box.textContent="Немає доступу до замовлень."}}
+</script></body></html>

@@ -1,0 +1,17 @@
+{
+ "name": "Світлодар — електротовари та світлотехніка",
+ "short_name": "Світлодар",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#0f1114",
+ "theme_color": "#ff6a00",
+ "lang": "uk",
+ "icons": [
+  {
+   "src": "/img/logo-2026.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
