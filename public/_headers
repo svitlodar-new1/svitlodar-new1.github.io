@@ -9,6 +9,12 @@
 /details.json
   Cache-Control: public, max-age=3600
 /product.js
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache
 /site.css
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache
+/products.json
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
