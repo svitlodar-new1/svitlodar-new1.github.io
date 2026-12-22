@@ -20,7 +20,7 @@ idx = open(os.path.join(PUB, 'index.html'), encoding='utf-8').read()
 style = re.search(r'<style>.*?</style>', idx, re.S).group(0)
 hdr = idx[idx.index('<div class="strip">'):idx.index('</header>') + 9]
 hdr = re.sub(r'<div class="sb">.*?</div>', '<form class="sb" id="sf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Пошук: назва, бренд, артикул…"></form>', hdr, count=1, flags=re.S)
-ftr = idx[idx.index('<footer>'):idx.index('<dialog id="dlg">')]
+ftr = idx[idx.index('<footer>'):idx.index('<dialog id="dlg"')]
 ftr = ftr.replace('<a id="about">Про компанію</a>', '<a href="/?about=1">Про компанію</a>')
 tpl = open(os.path.join(BASE, 'scripts', 'product_template.html'), encoding='utf-8').read()
 # спільні стилі та скрипт виносимо в окремі файли (кеш браузера, малі сторінки)

@@ -19,14 +19,18 @@ dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);colo
 dialog::backdrop{background:#0008}dialog label{display:block;font-size:12px;color:var(--mut);margin-top:8px}dialog input,dialog textarea{width:100%}
 .vr{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;padding-bottom:6px;border-bottom:1px solid var(--bd)}.vr input{padding:5px 6px}
 .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+#nb{position:fixed;top:12px;left:50%;transform:translate(-50%,-140%);background:#14914f;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px #0006;z-index:99;transition:.3s;max-width:92vw;cursor:pointer;font-weight:600}#nb.on{transform:translate(-50%,0)}
+.bdg{display:inline-block;min-width:20px;height:20px;border-radius:99px;background:#d64545;color:#fff;font-size:12px;line-height:20px;text-align:center;margin-left:6px;padding:0 6px}.bdg:empty{display:none}
+.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;margin-left:8px;background:#e8f0fe;color:#1a56c4}.st.new{background:#fff1d6;color:#a35d00}.st.shipped{background:#e6f4ff;color:#0b63ad}.st.done{background:#dcf5e6;color:#0f7a3f}.st.cancelled{background:#fde4e4;color:#b32525}
+.o.fresh{outline:2px solid #14914f}
 </style>
 </head>
 <body><div class="w">
 <div id="login"><h2>Світлодар: адмінка</h2><button class="p" id="in">Увійти через Google</button></div>
 <div id="app" hidden>
 <div class="bar"><b id="who"></b><button id="out">Вийти</button><span style="flex:1"></span>
-<button id="tp">Товари</button><button id="to">Замовлення</button><button id="tn">Нова пошта</button></div>
-<div id="msg" class="m"></div>
+<button id="tp">Товари</button><button id="to">Замовлення<span class="bdg" id="nbg"></span></button><button id="bell" title="Сповіщення про нові замовлення">🔔 Сповіщення</button><button id="tn">Нова пошта</button></div>
+<div id="msg" class="m"></div><div id="nb" role="status" aria-live="polite"></div>
 <section id="sp"><div class="bar">
 <input id="q" type="search" placeholder="Пошук" style="flex:1">
 <button id="add">+ Додати товар</button>
@@ -54,11 +58,30 @@ function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const say=t=>$("msg").textContent=t;
 $("in").onclick=()=>au.signInWithPopup(auth,new au.GoogleAuthProvider());
 $("out").onclick=()=>au.signOut(auth);
-au.onAuthStateChanged(auth,u=>{$("login").hidden=!!u;$("app").hidden=!u;if(u){$("who").textContent=u.email;init()}});
+au.onAuthStateChanged(auth,u=>{$("login").hidden=!!u;$("app").hidden=!u;if(u){$("who").textContent=u.email;init();watchOrders()}});
 $("tp").onclick=()=>{$("sp").hidden=false;$("so").hidden=true;$("sn").hidden=true};
-$("to").onclick=()=>{$("sp").hidden=true;$("so").hidden=false;$("sn").hidden=true;orders()};
+$("to").onclick=()=>{$("sp").hidden=true;$("so").hidden=false;$("sn").hidden=true;newN=0;badge();orders()};
 $("tn").onclick=()=>{$("sp").hidden=true;$("so").hidden=true;$("sn").hidden=false;npSettings()};
 
+// живі сповіщення про нові замовлення: звук, плашка, лічильник, системне сповіщення
+let seen=null,newN=0,fresh=new Set();const T0=document.title;
+function badge(){$("nbg").textContent=newN||"";document.title=newN?"("+newN+") Нове замовлення · адмінка":T0}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[880,1175,1480].forEach((f,i)=>{const t=a.currentTime+i*.16,o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.start(t);o.stop(t+.3)})}catch{}}
+function notify(o,id){
+  newN++;fresh.add(id);badge();beep();
+  const txt="Нове замовлення №"+(o.num||id.slice(0,6).toUpperCase())+" · "+(o.name||"")+" · "+Number(o.total||0).toLocaleString("uk-UA")+" грн";
+  const nb=$("nb");nb.textContent=txt;nb.classList.add("on");nb.onclick=()=>{nb.classList.remove("on");$("to").click()};clearTimeout(notify.t);notify.t=setTimeout(()=>nb.classList.remove("on"),12000);
+  try{if("Notification" in window&&Notification.permission==="granted")new Notification("Світлодар: нове замовлення",{body:txt,tag:id})}catch{}
+  if(!$("so").hidden&&!$("ol").querySelector("input[placeholder='Вага, кг']"))orders()}
+function watchOrders(){
+  if(watchOrders.on)return;watchOrders.on=1;
+  try{fs.onSnapshot(fs.query(fs.collection(db,"orders"),fs.orderBy("createdAt","desc"),fs.limit(20)),s=>{
+    if(seen===null){seen=new Set(s.docs.map(d=>d.id));return}
+    s.docChanges().forEach(c=>{if(c.type==="added"&&!seen.has(c.doc.id)){seen.add(c.doc.id);notify(c.doc.data(),c.doc.id)}})},()=>{})}catch{}}
+$("bell").onclick=async()=>{
+  beep();
+  if(!("Notification" in window)){say("Цей браузер не підтримує системні сповіщення, але звук і плашка працюватимуть, поки вкладка відкрита.");return}
+  const r=await Notification.requestPermission();say(r==="granted"?"Сповіщення увімкнено. Тримайте вкладку адмінки відкритою, і ви почуєте звук при новому замовленні.":"Сповіщення заблоковано в браузері, але звук і плашка працюватимуть.")};
 async function init(){
   if(loaded)return;
   try{
@@ -176,12 +199,14 @@ async function orders(){
     box.textContent="";if(s.empty)box.textContent="Замовлень поки немає.";
     const fl=el("input");fl.placeholder="Пошук за № замовлення, ім’ям або телефоном";fl.style.cssText="width:100%;max-width:420px;margin:0 0 12px;padding:9px 12px";fl.oninput=()=>{const q=fl.value.trim().toLowerCase();box.querySelectorAll(".o").forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))};box.append(fl);
     s.forEach(d=>{const o=d.data(),c=el("div","o"),t=o.createdAt?o.createdAt.toDate().toLocaleString("uk-UA"):"";
-      c.append(el("b",null,`№${o.num||d.id.slice(0,6).toUpperCase()} · ${t}`),
+      if(fresh.has(d.id))c.classList.add("fresh");
+      const SL={new:"Нове",processed:"В роботі",shipped:"Відправлено",done:"Виконано",cancelled:"Скасовано"},sb=el("span","st "+(o.status||"new"),SL[o.status]||"Нове");
+      c.append(el("b",null,`№${o.num||d.id.slice(0,6).toUpperCase()} · ${t}`),sb,
         el("div",null,`${o.name}, ${o.phone}`),el("div","m",o.delivery||""),el("div","m",o.payment?"Оплата: "+o.payment:""),el("div","m",o.comment||""));
       (o.items||[]).forEach(x=>c.append(el("div",null,`${x.name} × ${x.qty} = ${x.price*x.qty} грн`)));
       c.append(el("b",null,"Разом: "+o.total+" грн"));
       const s2=document.createElement("select");[["new","Нове"],["processed","В роботі"],["shipped","Відправлено"],["done","Виконано"],["cancelled","Скасовано"]].forEach(([v,l])=>{const x=el("option",null,l);x.value=v;s2.append(x)});
-      s2.value=o.status;s2.onchange=()=>fs.updateDoc(d.ref,{status:s2.value});s2.style.marginLeft="10px";c.append(s2);
+      s2.value=o.status;s2.onchange=async()=>{await fs.updateDoc(d.ref,{status:s2.value});sb.className="st "+s2.value;sb.textContent=SL[s2.value]};s2.style.marginLeft="10px";c.append(s2);
       if(o.ttn)c.append(ttnLine(c,o.ttn));
       else if(/^Нова пошта: у (відділення|поштомат)/.test(o.delivery||"")){const nb=el("button",null,"Створити накладну Нової пошти");nb.style.marginLeft="10px";nb.onclick=()=>{nb.remove();npForm(o,d.ref,c,n=>{const x=ttnLine(c,n);c.append(x)})};c.append(nb)}
       box.append(c)})}

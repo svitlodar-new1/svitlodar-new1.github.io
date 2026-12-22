@@ -37,6 +37,27 @@
 .rel .t{aspect-ratio:1/1;background:#fff;display:grid;place-items:center;position:relative}.rel .t img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px}
 .rel .t svg{width:34%;color:var(--bd)}.rel .d{padding:9px 11px;font-size:12.5px}.rel .d b{display:block;font-weight:600;max-height:3.9em;overflow:hidden}.rel .d em{font-style:normal;color:var(--ac);font-weight:800;display:block;margin-top:4px}
 @media(max-width:760px){.pp{grid-template-columns:minmax(0,1fr);padding:14px;gap:14px}.pp h1{font-size:19px}.pp .price{font-size:26px}.sec{padding:14px}.spec td:first-child{width:46%}}
+/* статус замовлення */
+.oh1{font-size:26px;margin:22px 0 4px;letter-spacing:-.3px}
+.ost{padding:22px}.oh{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.oh h2{margin:0;font-size:22px}
+.opill{padding:6px 14px;border-radius:99px;font-weight:700;font-size:13px;background:#fff1d6;color:#a35d00}.opill.processed{background:#e8f0fe;color:#1a56c4}.opill.shipped{background:#e6f4ff;color:#0b63ad}.opill.done{background:#dcf5e6;color:#0f7a3f}.opill.cancelled{background:#fde4e4;color:#b32525}
+.odt{color:var(--mut);font-size:13px;margin-top:2px}
+.otl{list-style:none;margin:22px 0 8px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.otl li{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;position:relative;font-size:13px;color:var(--mut);font-weight:600}
+.otl li::before{content:"";position:absolute;top:15px;right:50%;width:100%;height:4px;background:var(--bd);z-index:0}.otl li:first-child::before{display:none}
+.otl li.sdn::before,.otl li.scur::before{background:var(--ok)}
+.otl .dot{width:32px;height:32px;border-radius:50%;background:var(--card);border:3px solid var(--bd);display:grid;place-items:center;position:relative;z-index:1;color:#fff}.otl .dot svg{width:16px;height:16px}
+.otl li.sdn .dot{background:var(--ok);border-color:var(--ok)}.otl li.scur .dot{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 6px color-mix(in srgb,var(--ok) 22%,transparent)}
+.otl li.sdn,.otl li.scur{color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.otl li.scur .dot{animation:op 2s ease-in-out infinite}@keyframes op{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--ok) 6%,transparent)}}}
+.otx{margin:10px 0 0;font-size:15px}.ocx{margin:14px 0;padding:12px 14px;border-radius:12px;background:#fde4e4;color:#b32525;font-weight:600}
+.opaid{margin-top:10px;color:var(--ok);font-weight:700}
+.ottn{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--bd);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ottn b{flex:1}
+.obtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;color:#fff}
+.oit{margin-top:18px;border-top:1px solid var(--bd)}.oi{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:10px 0;border-bottom:1px solid var(--bd);align-items:center}.oi .on{font-size:14px}.oi .oq{color:var(--mut);font-size:13px;white-space:nowrap}.oi.ot{font-size:17px;border-bottom:0;grid-template-columns:1fr auto}
+.oinf{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0;font-size:14px}.oinf dt{color:var(--mut)}.oinf dd{margin:0}
+.ohelp{margin-top:16px;padding-top:14px;border-top:1px solid var(--bd);color:var(--mut);font-size:13px}.ohelp a{color:var(--ac);font-weight:700}
+@media (max-width:560px){.otl li{font-size:11.5px}.oi{grid-template-columns:1fr auto}.oi .oq{display:none}.ost{padding:16px}}
 </style>
 </head>
 <body>
@@ -51,6 +72,7 @@
 {{PD}}
 <script type="module">
 import {db,fs,SHOP} from "/fb.js";
+import {attachSuggest} from "/suggest.js";
 let LOCAL={};try{LOCAL=await (await fetch("/img/list.json")).json()}catch{}
 const $=i=>document.getElementById(i);
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
@@ -60,9 +82,14 @@ function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clear
 const SITE=location.origin;
 let cart={};try{cart=JSON.parse(localStorage.getItem("cart2")||"{}")}catch{}
 function cnt(){const n=Object.values(cart).reduce((a,b)=>a+b,0);$("cc").textContent=n||"";$("cc").dataset.n=n}
+let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem("favs")||"[]"))}catch{}
+function favCnt(){const f=$("fc");if(f)f.textContent=favs.size||""}favCnt();
 function saveCart(){try{localStorage.setItem("cart2",JSON.stringify(cart))}catch{}cnt()}cnt();
 $("cartBtn").onclick=()=>location.href="/?cart=1";$("favBtn").onclick=()=>location.href="/?fav=1";
 $("sf").onsubmit=e=>{e.preventDefault();location.href="/?q="+encodeURIComponent($("q").value)};
+attachSuggest($("q"),{items:()=>ALL,onAll:q=>{location.href="/?q="+encodeURIComponent(q)},
+  photo:(x,v,box)=>{box.innerHTML=PLUG;const fn=s=>String(s).replace(/[^\p{L}\p{N}._-]/gu,"_");
+    load(box,[...new Set([...[v.s,v.c].filter(Boolean).map(fn).map(n=>LOCAL[n]).filter(Boolean).map(f=>"/img/"+encodeURIComponent(f)),v.i,x.image,...sch(x,v)].filter(Boolean))],"")}});
 $("fb2").onclick=()=>$("fab").classList.toggle("on");
 const ST=SHOP.stores||{};
 if(SHOP.tg)document.querySelectorAll('a[href^="https://t.me/"]').forEach(a=>a.href="https://t.me/"+SHOP.tg.replace(/^@/,""));
@@ -113,6 +140,11 @@ function draw(){
     m.onclick=()=>{qty=Math.max(1,qty-1);n.textContent=qty};pl.onclick=()=>{qty++;n.textContent=qty};q.append(m,n,pl);
     const go=el("button","p go","У кошик");go.onclick=()=>{cart[v.c]=(cart[v.c]||0)+qty;saveCart();toast("Додано в кошик · "+qty+" шт");go.textContent="Перейти до кошика →";go.onclick=()=>location.href="/?cart=1"};
     b.append(q,go);r.append(b)}
+  const HT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>';
+  const fb=el("button","favb"+(favs.has(P.id)?" on":""));fb.type="button";fb.setAttribute("aria-pressed",favs.has(P.id));
+  const fbs=()=>{fb.innerHTML=HT+"<span>"+(favs.has(P.id)?"В обраному":"В обране")+"</span>";fb.classList.toggle("on",favs.has(P.id));fb.setAttribute("aria-pressed",favs.has(P.id))};fbs();
+  fb.onclick=()=>{favs.has(P.id)?favs.delete(P.id):favs.add(P.id);try{localStorage.setItem("favs",JSON.stringify([...favs]))}catch{}favCnt();fbs();toast(favs.has(P.id)?"Додано в обране":"Прибрано з обраного")};
+  r.append(fb);
   r.append(Object.assign(el("div","tel"),{innerHTML:'Потрібна консультація? <a href="tel:+380979627914">097 962 79 14</a> · Київський майдан 3, Луцьк'}));
   box.append(gal,r);pg.append(box);
   const d=el("section","sec");d.append(el("h2",null,"Опис"),el("p",null,descOf(v)));pg.append(d);

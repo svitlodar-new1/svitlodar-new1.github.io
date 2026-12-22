@@ -96,6 +96,46 @@ footer .lg{display:flex;gap:12px;align-items:center;color:#fff;font-weight:800;f
 .fab>button{width:56px;height:56px;border-radius:50%;padding:0;background:linear-gradient(135deg,var(--ac2),var(--ac));border:0;color:#fff;box-shadow:0 8px 24px #0006;display:grid;place-items:center}.fab>button svg{width:26px;height:26px}
 .fm{display:none;flex-direction:column;gap:8px;align-items:flex-end}.fab.on .fm{display:flex}.fm a{padding:10px 16px;border-radius:99px;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 18px #0005}
 a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#whL{display:none}#cityDD{position:absolute;left:0;right:0;top:100%;z-index:20;display:none;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--sh);max-height:260px;overflow:auto}#cityDD button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--bd);padding:10px 12px;font-size:14px}#cityDD button:hover{background:var(--soft)}
+.sg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 18px 50px -12px #0006;max-height:min(70vh,520px);overflow:auto;padding:6px}
+.sg[hidden]{display:none}.sgi{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;min-height:56px}.sgi.on,.sgi:hover{background:color-mix(in srgb,var(--ac) 11%,transparent)}
+.sgt{width:48px;height:48px;border-radius:8px;background:#fff;flex:none;position:relative;display:grid;place-items:center;overflow:hidden;color:var(--ac)}.sgt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.sgt svg{width:22px;height:22px;opacity:.4}
+.sgd{flex:1;min-width:0;display:grid;gap:2px}.sgn1{font-weight:600;font-size:13.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sgd small{color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg mark{background:color-mix(in srgb,var(--ac2) 40%,transparent);color:inherit;border-radius:3px;padding:0 1px}.sgp{text-align:right;flex:none;display:grid;gap:2px}.sgp em{font-style:normal;font-weight:800;font-size:14px;white-space:nowrap}.sgp small{font-size:10.5px;font-weight:700}
+.sga{display:block;width:100%;margin-top:4px;border:0;border-top:1px solid var(--bd);border-radius:0 0 10px 10px;background:none;color:var(--ac);font-weight:700;padding:12px;min-height:44px}.sga.on,.sga:hover{background:color-mix(in srgb,var(--ac) 11%,transparent)}.sgn{padding:16px;color:var(--mut);text-align:center}
+.favb{display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600}.favb svg{width:20px;height:20px}.favb:hover{color:#e5383b;border-color:#e5383b}.favb.on{color:#e5383b;border-color:#e5383b;background:color-mix(in srgb,#e5383b 8%,var(--card))}.favb.on svg{fill:currentColor}
+
+/* оформлення замовлення */
+.df[hidden],#okv[hidden],#ckf[hidden]{display:none!important}
+#dlg{padding:0;width:min(640px,96vw);overflow:hidden}#dlg[open]{display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--bd)}.dh h3{margin:0;font-size:19px}
+.x{width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--soft);font-size:16px;display:grid;place-items:center}
+.db{overflow:auto;padding:4px 20px 18px;flex:1;overscroll-behavior:contain}
+.cs{padding:16px 0 6px;border-bottom:1px solid var(--bd)}.cs:last-of-type{border-bottom:0}.cs h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:10px}
+.cs h4 i{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--ac2),var(--ac));color:#fff;font:800 12px/24px Montserrat;text-align:center;font-style:normal}
+#dlg .ln{padding:10px 0}#dlg .ln button{width:36px;height:36px;padding:0;border-radius:50%;font-size:18px;line-height:1}#dlg .ln span:nth-child(3){min-width:22px;text-align:center;font-weight:700}#dlg .ln span:last-child{min-width:78px;text-align:right;font-weight:700}
+#dlg input,#dlg select,#dlg textarea{min-height:46px;border-radius:12px}#dlg textarea{min-height:64px}
+#dlg label{margin-top:12px;font-weight:600}
+.df{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--bd);background:var(--card);padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.df .tt small{display:block;color:var(--mut);font-size:11.5px;font-weight:600}.df .tt b{font-size:22px;line-height:1.1}
+.p.big{min-height:52px;padding:0 26px;border-radius:14px;font-size:16px;flex:1;max-width:320px}.p.big:disabled{filter:grayscale(.6);opacity:.7;cursor:progress}
+.okv{text-align:center;padding:34px 8px 10px}.okv .ck{width:76px;height:76px;margin:0 auto 16px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center}.okv .ck svg{width:40px;height:40px}
+.okv h3{margin:0 0 6px;font-size:22px}.okv p{color:var(--mut);margin:6px auto;max-width:420px}.okv .bt{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}.okv .bt a,.okv .bt button{min-height:48px;padding:0 22px;border-radius:12px;display:inline-flex;align-items:center;font-weight:700}
+@media (prefers-reduced-motion:no-preference){.okv .ck{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}@keyframes pop{from{transform:scale(.3);opacity:0}}}
+@media (max-width:620px){#dlg{width:100vw;max-width:100vw;height:94vh;max-height:94vh;margin:auto 0 0;border-radius:20px 20px 0 0}.db{padding:2px 14px 14px}.dh{padding:12px 14px}.df{padding:12px 14px}.p.big{max-width:none}}
+
+/* оновлення: доступність і дотик (Material / Apple HIG): фокус, 44px цілі, менше руху */
+:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 60%,transparent);outline-offset:2px;border-radius:8px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
+button,.ib,.gp,.pg button{-webkit-tap-highlight-color:transparent}
+.p:active,.ib:active,.cb:active{transform:scale(.97)}
+.fv{width:40px;height:40px;box-shadow:0 2px 8px #0002}.cb{width:44px;height:44px;border-radius:12px}
+.c{border:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.c .pr{letter-spacing:-.3px}.nm{font-weight:600}
+.hd{box-shadow:0 1px 0 var(--bd),0 8px 24px -18px #0004}
+.sb input{min-height:46px;border-color:transparent;background:var(--soft);box-shadow:inset 0 0 0 1px var(--bd)}.sb input:focus{background:var(--card)}
+.box,.c,.banner{border-radius:18px}
+@media (hover:none){.c:hover{transform:none;box-shadow:var(--sh)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media (max-width:620px){.ib{width:44px;height:44px}.hd .w{gap:8px}.logo span{font-size:19px}.logo img{width:40px;height:40px}}
 </style>
 </head>
 <body>
@@ -104,6 +144,7 @@ a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#
 <a class="logo" href="/"><img src="/img/logo-2026.png" alt="Світлодар"><span>Світлодар</span></a>
 <div class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Пошук: назва, бренд, артикул…"></div>
 <button class="ib g" id="favBtn" title="Обране"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg><i id="fc"></i></button>
+<a class="ib g" href="/order" title="Мої замовлення" aria-label="Мої замовлення"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg></a>
 <a class="ib g" href="tel:+380979627914" title="Подзвонити"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></a>
 <button class="ib" id="cartBtn" title="Кошик"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5zM8 9l3-5M16 9l-3-5"/></svg><i id="cc" data-n="0"></i></button>
 </div></header>
@@ -123,19 +164,26 @@ a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#
 <div class="fab" id="fab"><div class="fm" id="fm"><a href="viber://chat?number=%2B380979627914" class="mv">Viber</a><a href="https://t.me/+380979627914" target="_blank" rel="noopener" class="mt">Telegram</a><a href="tel:+380979627914" class="mc">Подзвонити</a><a href="mailto:svitlodarlutsk@gmail.com" class="me">Написати</a></div>
 <button id="fb2" aria-label="Зв’язатися з нами"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button></div>
 
-<dialog id="dlg"><h3>Ваш кошик</h3>
-<div id="lines"></div><div class="ln"><b style="flex:1">Разом</b><b id="tot"></b></div>
-<div class="nm3"><label>Прізвище<input id="o_ln" autocomplete="family-name" placeholder="Іваненко"></label><label>Ім’я<input id="o_fn" autocomplete="given-name" placeholder="Іван"></label><label>По батькові (необов’язково)<input id="o_mn" autocomplete="additional-name" placeholder="Петрович"></label></div><input id="o_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<dialog id="dlg" aria-labelledby="dlgT">
+<div class="dh"><h3 id="dlgT">Оформлення замовлення</h3><button type="button" class="x" id="cx" aria-label="Закрити">✕</button></div>
+<div class="db" id="dbody"><div id="ckf">
+<section class="cs"><h4><i>1</i>Ваше замовлення</h4><div id="lines"></div></section>
+<section class="cs"><h4><i>2</i>Контакти</h4><div class="nm3"><label>Прізвище<input id="o_ln" autocomplete="family-name" placeholder="Іваненко"></label><label>Ім’я<input id="o_fn" autocomplete="given-name" placeholder="Іван"></label><label>По батькові (необов’язково)<input id="o_mn" autocomplete="additional-name" placeholder="Петрович"></label></div><input id="o_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 <label>Телефон<input id="o_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="19" placeholder="050 123 45 67"></label>
-<div class="dmh">Спосіб доставки</div><div id="dmb" class="seg"></div><label style="display:none"><select id="o_dm" style="width:100%"></select></label>
+</section>
+<section class="cs"><h4><i>3</i>Доставка</h4><div class="dmh">Спосіб отримання</div><div id="dmb" class="seg"></div><label style="display:none"><select id="o_dm" style="width:100%"></select></label>
 <div id="dlv"><label id="areaL" hidden>Область<select id="o_area" style="width:100%"></select></label><label>Місто, селище або село<input id="o_city" list="cities" placeholder="Оберіть область і населений пункт зі списку або почніть вводити назву" autocomplete="off"></label><datalist id="cities"></datalist>
 <label id="addrL">№ відділення або адреса<input id="o_addr" placeholder="Напр.: відділення №12 або вул. Лесі Українки 5, кв. 3"></label>
 <div id="whL"><div class="dmh" id="whT">Оберіть відділення</div><div id="whTabs" class="seg"></div><input id="whQ" type="search" placeholder="Пошук за номером або вулицею" autocomplete="off"><div id="whList" class="wl"></div><div id="whSel" class="wsel"></div><select id="o_wh" hidden></select></div></div>
-<label id="payL">Спосіб оплати<select id="o_pay" style="width:100%"></select></label>
+</section>
+<section class="cs"><h4><i>4</i>Оплата</h4><label id="payL">Спосіб оплати<select id="o_pay" style="width:100%"></select></label>
 <label>Коментар<textarea id="o_com" rows="2"></textarea></label>
+</section>
 <div class="st" style="margin-top:10px">Оформлюючи замовлення, ви погоджуєтесь з <a href="/privacy" target="_blank">Політикою конфіденційності</a> та <a href="/dostavka" target="_blank">умовами доставки</a>.</div>
-<div id="res" class="st" style="margin-top:10px"></div>
-<div class="row"><button id="cx">Закрити</button><button class="p" id="send">Оформити замовлення</button></div>
+<div id="res" class="st" role="alert" style="margin-top:10px"></div>
+</div>
+<div id="okv" hidden></div></div>
+<div class="df" id="dfoot"><div class="tt"><small>До сплати</small><b id="tot"></b></div><button class="p big" id="send">Оформити замовлення</button></div>
 </dialog>
 <dialog id="ab"><h3>Про компанію</h3>
 <p>Магазин Світлодар пропонує максимальний асортимент товарів, необхідних для світлотехнічного обладнання житлових приміщень, торгівельних центрів, промислових підприємств. В нас ви зможете придбати електротехніку: продукція лідерів світового ринку – ABB, Hager, Schneider Electric, Borsan, Mono Electric, CHINT. Ми поставляємо весь спектр обладнання даних виробників. Зокрема: силові трансформатори, автоматичні вимикачі, розетки, вимикачі, контактори, магнітні пускачі, частотні регулятори.</p>
@@ -150,6 +198,7 @@ a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#
 
 <script type="module">
 import {db,fs,SHOP} from "./fb.js";
+import {nz,stem,alts,attachSuggest} from "./suggest.js";
 let LOCAL={};try{LOCAL=await (await fetch("/img/list.json")).json()}catch{}
 const $=i=>document.getElementById(i);
 const GROUPS=[["Автоматика",["Автоматичні вимикачі","Автоматика та захист","Кнопки та пости керування","Лічильники","Датчики"]],["Освітлення",["Лампи","Світильники","Аксесуари для освітлення","Гірлянди"]],["Електрофурнітура",["Розетки та вилки","Вимикачі","Рамки"]],["Кабель",["Кабель і провід"]],["Монтажна продукція",["Кріплення","Клеми та арматура","Інструмент та оснастка"]],["Бокси та щити",["Щити та коробки"]],["Кабельні системи",["Лотки та кабель-канали","Ізоляція та гофра"]],["Мобільні аксесуари",["Дата-кабелі","Зарядні пристрої","Автотримачі","Навушники та аудіо"]],["Батарейки та акумулятори",["Батарейки"]],["Інше",["Інше"]]];
@@ -199,10 +248,6 @@ function applyStock(){const all=$("ord").checked;items.forEach(p=>{
   p._m=Math.min(...p.v.map(v=>v.p||1e12));p._st=p.v.some(v=>v.q>0);
   p._s=nz([p.name,p.brand,p.category,...p.v.flatMap(v=>[v.c,v.s,...Object.values(v.a||{})])].join(" "))})}
 // розумний пошук: російські/українські форми, схожі літери, закінчення, синоніми
-function nz(s){return String(s).toLowerCase().replace(/ё/g,"е").replace(/[иыї]/g,"і").replace(/э/g,"е").replace(/[ъь'’ʼ`]/g,"").replace(/[aceopxyi]/g,c=>({a:"а",c:"с",e:"е",o:"о",p:"р",x:"х",y:"у",i:"і"})[c])}
-function stem(w){return w.length>=8?w.slice(0,-2):w.length>=5?w.slice(0,-1):w}
-var SYN={};[["асфора","asfora"],["шнейдер","schneider"],["шнайдер","schneider"],["легран","legrand"],["хагер","hager"],["чинт","chint"],["чінт","chint"],["видекс","videx"],["відекс","videx"],["делюкс","delux"],["делюкс","delux"],["осрам","osram"],["филипс","philips"],["філіпс","philips"],["ледванс","ledvance"],["феррон","feron"],["ферон","feron"],["автомат","автоматичний","вимикач"],["вимикач","выключатель"],["выключатель","вимикач"],["светильник","світильник"],["светильники","світильник"],["лампочка","лампа"],["лампочки","лампа"],["лед","led"],["led","лед"],["провод","провід","кабель"],["провід","кабель"],["удлинитель","подовжувач"],["щиток","щит"],["розетка","розетк"],["рубильник","роз'єднувач"],["узо","дифзахист"],["дифавтомат","диф"],["прожектор","світлодіодний прожектор"],["фонарь","ліхтар"],["фонарик","ліхтар"],["ліхтарик","ліхтар"],["гирлянда","гірлянд"],["гирлянды","гірлянд"],["батарейка","батарейк"],["батарейки","елемент живлення"],["переноска","подовжувач"],["тройник","трійник"],["патрон","цоколь"]].forEach(a=>{SYN[nz(a[0])]=a.slice(1)});
-function alts(w){const n=nz(w);return [stem(n),...(SYN[n]||[]).map(x=>stem(nz(x)))]}
 function list(){const q=$("q").value.trim().toLowerCase(),b=$("fb").value,so=$("so").value,a=parseFloat($("pmin").value)||0,z=parseFloat($("pmax").value)||1e12;
   const gc=grp?(GROUPS.find(g=>g[0]===grp)||[0,[]])[1]:null;
   let l=items.filter(p=>p.v.length&&(!favMode||favs.has(p.id))&&(!cat||p.category===cat)&&(!leaf||(p.sub||"Інші")===leaf)&&(!gc||gc.includes(p.category))&&(!b||p.brand===b)&&(p._m>=a||p._m>1e11)&&(p._m<=z||(p._m>1e11&&z>=1e12))&&(!q||q.split(/\s+/).every(w=>alts(w).some(x=>p._s.includes(x)))));
@@ -292,6 +337,7 @@ function render(){
   $("cnt").textContent=items.length?"Показано "+Math.min(PS(),l.length-(page-1)*PS())+" / "+l.length+" результатів":"";
   l.slice((page-1)*PS(),page*PS()).forEach(p=>g.append(card(p)));
   pager(l.length);drawSide();drawLeaf()}
+attachSuggest($("q"),{items:()=>items,photo:(p,v,b)=>{b.append(icon(p.category));photo(p,v,b)},onAll:()=>{$("g").scrollIntoView({behavior:"smooth",block:"start"})}});
 let tm;["q","fb","so","pmin","pmax"].forEach(i=>$(i).addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{page=1;render()},200)}));
 $("ord").onchange=()=>{applyStock();page=1;render();drawNew()};
 $("fbtn").onclick=()=>$("flt").classList.toggle("on");
@@ -376,7 +422,13 @@ $("o_city").addEventListener("blur",()=>setTimeout(()=>{dd.style.display="none"}
 $("o_dm").onchange=()=>{$("dlv").hidden=isPickup();npUi();markDm()};
 const PAY=[...(SHOP.payments||[])];const ONLINE="Оплата карткою онлайн (LiqPay: Visa, Mastercard, Apple Pay, Google Pay)";if(SHOP.onlinePay)PAY.unshift(ONLINE);
 if(SHOP.tg)document.querySelectorAll('a[href^="https://t.me/"]').forEach(a=>a.href="https://t.me/"+SHOP.tg.replace(/^@/,""));$("payL").hidden=!PAY.length;PAY.forEach(x=>{const o=el("option",null,x);o.value=x;$("o_pay").append(o)});
-$("cartBtn").onclick=()=>{$("res").textContent="";drawCart();$("dlg").showModal();npLoad()};
+function showOk(n,id){
+  $("ckf").hidden=true;$("dfoot").hidden=true;$("dlgT").textContent="Замовлення прийнято";const v=$("okv");v.hidden=false;v.className="okv";v.textContent="";
+  const ck=el("div","ck");ck.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const bt=el("div","bt"),a=el("a","p","Стежити за статусом");a.href="/order?id="+id;const c=el("button",null,"Продовжити покупки");c.onclick=()=>$("dlg").close();bt.append(a,c);
+  v.append(ck,el("h3",null,"Дякуємо! Замовлення №"+n),el("p",null,"Ми зателефонуємо вам найближчим часом для підтвердження. Статус замовлення можна переглянути в будь-який момент: посилання збережене в розділі «Мої замовлення»."),bt)}
+function openCart(){$("ckf").hidden=false;$("dfoot").hidden=false;$("okv").hidden=true;$("dlgT").textContent="Оформлення замовлення";$("res").textContent="";drawCart();$("dlg").showModal();npLoad()}
+$("cartBtn").onclick=openCart;
 $("cx").onclick=()=>$("dlg").close();
 $("send").onclick=async()=>{
   if($("o_hp").value){$("res").textContent="Дякуємо! Замовлення прийнято.";return}   // приманка для ботів
@@ -411,8 +463,7 @@ $("send").onclick=async()=>{
         if(!q.ok)throw 0;const j=await q.json(),f=document.createElement("form");f.method="POST";f.action="https://www.liqpay.ua/api/3/checkout";f.acceptCharset="utf-8";
         [["data",j.data],["signature",j.signature]].forEach(([n,v])=>{const i=document.createElement("input");i.type="hidden";i.name=n;i.value=v;f.append(i)});document.body.append(f);f.submit();return}
       catch{$("res").textContent="Замовлення прийнято, але перейти до оплати не вдалося. Менеджер зателефонує й надішле посилання на оплату."}}
-    const rs=$("res");rs.textContent="Дякуємо! Замовлення №"+(num||r.id.slice(0,6).toUpperCase())+" прийнято, ми зателефонуємо вам. ";
-    const la=el("a",null,"Стежити за статусом");la.href="/order?id="+r.id;la.style.cssText="color:var(--ac);font-weight:700";rs.append(la);
+    showOk(num||r.id.slice(0,6).toUpperCase(),r.id);
   }catch(e){$("res").textContent="Не вдалося відправити. Спробуйте ще раз або зателефонуйте: 097 962 79 14."}
   $("send").disabled=false};
 

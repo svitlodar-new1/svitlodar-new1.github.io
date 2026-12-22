@@ -1,5 +1,6 @@
 
 import {db,fs,SHOP} from "/fb.js";
+import {attachSuggest} from "/suggest.js";
 let LOCAL={};try{LOCAL=await (await fetch("/img/list.json")).json()}catch{}
 const $=i=>document.getElementById(i);
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
@@ -9,9 +10,14 @@ function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clear
 const SITE=location.origin;
 let cart={};try{cart=JSON.parse(localStorage.getItem("cart2")||"{}")}catch{}
 function cnt(){const n=Object.values(cart).reduce((a,b)=>a+b,0);$("cc").textContent=n||"";$("cc").dataset.n=n}
+let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem("favs")||"[]"))}catch{}
+function favCnt(){const f=$("fc");if(f)f.textContent=favs.size||""}favCnt();
 function saveCart(){try{localStorage.setItem("cart2",JSON.stringify(cart))}catch{}cnt()}cnt();
 $("cartBtn").onclick=()=>location.href="/?cart=1";$("favBtn").onclick=()=>location.href="/?fav=1";
 $("sf").onsubmit=e=>{e.preventDefault();location.href="/?q="+encodeURIComponent($("q").value)};
+attachSuggest($("q"),{items:()=>ALL,onAll:q=>{location.href="/?q="+encodeURIComponent(q)},
+  photo:(x,v,box)=>{box.innerHTML=PLUG;const fn=s=>String(s).replace(/[^\p{L}\p{N}._-]/gu,"_");
+    load(box,[...new Set([...[v.s,v.c].filter(Boolean).map(fn).map(n=>LOCAL[n]).filter(Boolean).map(f=>"/img/"+encodeURIComponent(f)),v.i,x.image,...sch(x,v)].filter(Boolean))],"")}});
 $("fb2").onclick=()=>$("fab").classList.toggle("on");
 const ST=SHOP.stores||{};
 if(SHOP.tg)document.querySelectorAll('a[href^="https://t.me/"]').forEach(a=>a.href="https://t.me/"+SHOP.tg.replace(/^@/,""));
@@ -62,6 +68,11 @@ function draw(){
     m.onclick=()=>{qty=Math.max(1,qty-1);n.textContent=qty};pl.onclick=()=>{qty++;n.textContent=qty};q.append(m,n,pl);
     const go=el("button","p go","У кошик");go.onclick=()=>{cart[v.c]=(cart[v.c]||0)+qty;saveCart();toast("Додано в кошик · "+qty+" шт");go.textContent="Перейти до кошика →";go.onclick=()=>location.href="/?cart=1"};
     b.append(q,go);r.append(b)}
+  const HT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>';
+  const fb=el("button","favb"+(favs.has(P.id)?" on":""));fb.type="button";fb.setAttribute("aria-pressed",favs.has(P.id));
+  const fbs=()=>{fb.innerHTML=HT+"<span>"+(favs.has(P.id)?"В обраному":"В обране")+"</span>";fb.classList.toggle("on",favs.has(P.id));fb.setAttribute("aria-pressed",favs.has(P.id))};fbs();
+  fb.onclick=()=>{favs.has(P.id)?favs.delete(P.id):favs.add(P.id);try{localStorage.setItem("favs",JSON.stringify([...favs]))}catch{}favCnt();fbs();toast(favs.has(P.id)?"Додано в обране":"Прибрано з обраного")};
+  r.append(fb);
   r.append(Object.assign(el("div","tel"),{innerHTML:'Потрібна консультація? <a href="tel:+380979627914">097 962 79 14</a> · Київський майдан 3, Луцьк'}));
   box.append(gal,r);pg.append(box);
   const d=el("section","sec");d.append(el("h2",null,"Опис"),el("p",null,descOf(v)));pg.append(d);
