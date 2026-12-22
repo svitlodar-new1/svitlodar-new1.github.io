@@ -56,7 +56,7 @@ async function setup(env, f, body) {
 // Знаходить місто й відділення одержувача за текстом із замовлення
 async function resolveRecipient(env, f, delivery) {
   const [method, cityRaw, addr] = String(delivery).split(" | ").map((s) => s.trim());
-  if (!/^Нова пошта: у відділення/i.test(method || "")) throw new Error("Автоматично накладні створюються лише для доставки «Нова пошта: у відділення». Для кур’єра або іншої служби створіть накладну в кабінеті НП.");
+  if (!/^Нова пошта: у (відділення|поштомат)/i.test(method || "")) throw new Error("Автоматично накладні створюються лише для доставки «Нова пошта: у відділення» і «у поштомат». Для кур’єра або іншої служби створіть накладну в кабінеті НП.");
   if (!cityRaw || !addr) throw new Error("У замовленні немає міста або відділення.");
   const m = cityRaw.match(/^(.*?)\s*\((.*)\)\s*$/), city = (m ? m[1] : cityRaw).trim(), hint = (m ? m[2] : "").toLowerCase();
   const st = (await np(env, f, "Address", "searchSettlements", {CityName: city, Limit: "10", Page: "1"})).data || [];

@@ -21,7 +21,9 @@ def api(model, method, props):
     for t in range(4):
         try:
             r = json.load(urllib.request.urlopen(rq, timeout=120))
-            if not r.get('success'): sys.exit(f"Помилка API {model}/{method}: {r.get('errors') or r.get('errorCodes')}")
+            if not r.get('success'):
+                sys.exit(f"Помилка API {model}/{method}: {r.get('errors') or r.get('errorCodes')}\n"
+                         + ("Схоже, Нова пошта вимагає ключ API. Додайте його: GitHub → Settings → Secrets and variables → Actions → New repository secret, ім'я NP_API_KEY." if not key else "Перевірте, що ключ API Нової пошти правильний і діючий."))
             return r['data']
         except OSError as e:
             last = e; time.sleep(3)

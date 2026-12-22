@@ -323,7 +323,8 @@ const isPickup=()=>/самовивіз/i.test($("o_dm").value);
 $("dlv").hidden=isPickup();
 // Нова пошта: усі населені пункти України (файли public/np створює scripts/np_sync.py)
 let NPI=null,NPSEL=null;const NPW={};
-const npWh=()=>/нова пошта/i.test($("o_dm").value)&&/відділен/i.test($("o_dm").value);
+const npWh=()=>/нова пошта/i.test($("o_dm").value)&&/відділен|поштомат/i.test($("o_dm").value);
+const npPost=()=>/поштомат/i.test($("o_dm").value),isPost=t=>/^поштомат/i.test(t);
 async function npLoad(){if(NPI!==null)return;NPI=[];
   try{const r=await fetch("/np/idx.json");if(!r.ok)return;NPI=(await r.json()).map(([l,a,k])=>({l,a,k,s:l.toLowerCase()}));if(NPI.length)$("o_city").removeAttribute("list")}catch{}}
 async function npUi(){
@@ -331,9 +332,11 @@ async function npUi(){
   if(!on){$("addrL").style.display="";$("whL").style.display="none";return}
   if(!NPW[c.a])NPW[c.a]=await fetch("/np/"+c.a+".json").then(r=>r.json()).catch(()=>({}));
   if($("o_city").value.trim()!==v)return;
-  const list=NPW[c.a][c.k]||[];if(!list.length){$("addrL").style.display="";$("whL").style.display="none";return}
+  const post=npPost(),list=(NPW[c.a][c.k]||[]).filter(t=>isPost(t)===post);
+  $("whL").firstChild.textContent=post?"Поштомат Нової пошти":"Відділення Нової пошти";
+  if(!list.length){$("addrL").style.display="";$("whL").style.display="none";$("addrL").title=post?"У цьому населеному пункті немає поштоматів Нової пошти — оберіть відділення або вкажіть адресу":"";return}
   $("addrL").style.display="none";$("whL").style.display="block";
-  const w=$("o_wh");if(w.dataset.c!==c.k){w.dataset.c=c.k;w.textContent="";const o0=el("option",null,"— оберіть відділення або поштомат ("+list.length+") —");o0.value="";w.append(o0);
+  const w=$("o_wh"),wk=c.k+(post?"p":"w");if(w.dataset.c!==wk){w.dataset.c=wk;w.textContent="";const o0=el("option",null,"— оберіть "+(post?"поштомат":"відділення")+" ("+list.length+") —");o0.value="";w.append(o0);
     list.forEach(x=>{const o=el("option",null,x);o.value=x;w.append(o)})}}
 const dd=el("div");dd.id="cityDD";$("o_city").parentElement.style.position="relative";$("o_city").parentElement.append(dd);
 $("o_city").addEventListener("input",()=>{NPSEL=null;if(!NPI||!NPI.length){npUi();return}

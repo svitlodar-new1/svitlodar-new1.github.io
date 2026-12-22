@@ -177,7 +177,7 @@ async function orders(){
       const s2=document.createElement("select");[["new","Нове"],["processed","В роботі"],["shipped","Відправлено"],["done","Виконано"],["cancelled","Скасовано"]].forEach(([v,l])=>{const x=el("option",null,l);x.value=v;s2.append(x)});
       s2.value=o.status;s2.onchange=()=>fs.updateDoc(d.ref,{status:s2.value});s2.style.marginLeft="10px";c.append(s2);
       if(o.ttn)c.append(ttnLine(c,o.ttn));
-      else if(/^Нова пошта: у відділення/.test(o.delivery||"")){const nb=el("button",null,"Створити накладну Нової пошти");nb.style.marginLeft="10px";nb.onclick=()=>{nb.remove();npForm(o,d.ref,c,n=>{const x=ttnLine(c,n);c.append(x)})};c.append(nb)}
+      else if(/^Нова пошта: у (відділення|поштомат)/.test(o.delivery||"")){const nb=el("button",null,"Створити накладну Нової пошти");nb.style.marginLeft="10px";nb.onclick=()=>{nb.remove();npForm(o,d.ref,c,n=>{const x=ttnLine(c,n);c.append(x)})};c.append(nb)}
       box.append(c)})}
   catch(e){box.textContent="Немає доступу до замовлень."}}
 </script></body></html>
