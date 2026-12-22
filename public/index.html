@@ -334,7 +334,7 @@ async function npUi(){
   if($("o_city").value.trim()!==v)return;
   const post=npPost(),list=(NPW[c.a][c.k]||[]).filter(t=>isPost(t)===post);
   $("whL").firstChild.textContent=post?"Поштомат Нової пошти":"Відділення Нової пошти";
-  if(!list.length){$("addrL").style.display="";$("whL").style.display="none";$("addrL").title=post?"У цьому населеному пункті немає поштоматів Нової пошти — оберіть відділення або вкажіть адресу":"";return}
+  if(!list.length){$("addrL").style.display="";$("whL").style.display="none";$("o_addr").placeholder=(NPW[c.a][c.k]||[]).length?(post?"Тут немає поштоматів: оберіть «у відділення» або вкажіть адресу":"Тут немає відділень: оберіть «у поштомат» або вкажіть адресу"):"";return}
   $("addrL").style.display="none";$("whL").style.display="block";
   const w=$("o_wh"),wk=c.k+(post?"p":"w");if(w.dataset.c!==wk){w.dataset.c=wk;w.textContent="";const o0=el("option",null,"— оберіть "+(post?"поштомат":"відділення")+" ("+list.length+") —");o0.value="";w.append(o0);
     list.forEach(x=>{const o=el("option",null,x);o.value=x;w.append(o)})}}
