@@ -12,6 +12,31 @@ def _load(name, default):
 def norm(n): return re.sub(r'[^a-zа-яіїє0-9]+', '', str(n).lower())
 def toks(n): return {t for t in re.findall(r'[a-zа-яіїє]{3,}', str(n).lower())}
 
+# ключові слова для товарів, які лишились у «Інше» і яких немає у вигрузці старого сайту: (регулярка, розділ, підвид)
+KW = [
+ (r'обмежувач перенапруг|узип', 'Автоматика та захист', 'Захист від перенапруги'),
+ (r'стабілізатор напруг', 'Автоматика та захист', 'Стабілізатори напруги'),
+ (r'шина з.єднувальна|гребін', 'Клеми та арматура', "Шини з'єднувальні (гребінки)"),
+ (r'коуш|гільз', 'Клеми та арматура', 'Наконечники кабельні'),
+ (r'блок живлення|драйвер', 'Світильники', 'Блоки живлення'),
+ (r'патрон', 'Аксесуари для освітлення', 'Патрони'),
+ (r'нічник', 'Світильники', 'Нічники'),
+ (r'оповіщувач|сповіщувач|сирен', 'Датчики', 'Сигналізація та оповіщувачі'),
+ (r'тройник|трійник|колодка|подовжувач|подовж', 'Розетки та вилки', 'Подовжувачі та трійники'),
+ (r'коронк|бур |ніж |зубило|маркер|олів|свердл|фреза|пилка|викрутк|кусачк|плоскогуб', 'Інструмент та оснастка', 'Ручний інструмент і оснастка'),
+ (r'шпильк|смуга оцинк|гачок|болт|гайк|шайб|шуруп|саморіз|анкер', 'Кріплення', 'Метизи та кріпильні вироби'),
+ (r'труба|гофр', 'Лотки та кабель-канали', 'Труби та гофра'),
+]
+def keyword_fix(products):
+    n = 0
+    for p in products:
+        if p['category'] != 'Інше' or (p.get('sub') and p['sub'] != 'Аксесуари та різне'): continue
+        nm = p['name'].lower() + ' '
+        for rx, cat, sub in KW:
+            if re.search(rx, nm):
+                p['category'], p['sub'], p['_kw'] = cat, sub, sub; n += 1; break
+    return n
+
 # ---------- 1. підрозділи ----------
 def assign_subs(products):
     subs, old = _load('subcategories.json', {}), _load('old_categories.json', {})
@@ -44,13 +69,16 @@ def assign_subs(products):
         for j, s in top: w[s] += j
         s, wv = w.most_common(1)[0]
         if wv / sum(w.values()) >= 0.6: p['sub'] = s; guess += 1
+    if os.environ.get('NO_KW') != '1': guess += keyword_fix([p for p in products if not p.get('_k')])
     for p in products:   # автоматичні вимикачі — за кількістю полюсів у назві (цифри схожість назв не розрізняє)
         if p['category'] == 'Автоматичні вимикачі':
             n = p['name']
             m = re.search(r'1\s*P\s*\+\s*N', n, re.I)
             m = m and 2 or (re.search(r'(?<![\d,.])([1-4])\s*[-_]?\s*пол', n, re.I) or re.search(r'(?<![\dA-Za-z,.])([1-4])\s*P(?![A-Za-z])', n)) and int((re.search(r'(?<![\d,.])([1-4])\s*[-_]?\s*пол', n, re.I) or re.search(r'(?<![\dA-Za-z,.])([1-4])\s*P(?![A-Za-z])', n)).group(1))
             if m: p['sub'] = f'{m}-полюсні'
-    for p in products: p.pop('_k', None)
+    for p in products:
+        p.pop('_k', None)
+        if not p.get('sub') and p.get('_kw'): p['sub'] = p['_kw']
     return done, guess
 
 # ---------- 2. об'єднання дублів ----------
@@ -150,12 +178,25 @@ def merge_products(products, details, redirects):
     for i in drop: details.pop(i, None)
     return stat
 
+def drop_wrong_descriptions(products, details):
+    """у вигрузці старого сайту частина описів належить іншому товару (назва чужого товару замість опису) — прибираємо їх"""
+    n = 0
+    for p in products:
+        dd = details.get(p['id'])
+        d = ((dd or {}).get('d') or '').strip()
+        if not d: continue
+        a, b = toks(p['name'] + ' ' + (p.get('brand') or '')), toks(d[:200])
+        if b and not (a & b) and (len(d) < 110 or d.startswith('Колір') or '_' in d[:120]):
+            dd['d'] = ''; n += 1
+    return n
+
 def run(products, details):
     rp = os.path.join(DATA, 'merged_slugs.json')
     red = json.load(open(rp, encoding='utf-8')) if os.path.exists(rp) else {}
     d, g = assign_subs(products)
     st = merge_products(products, details, red)
     assign_subs(products)      # після об'єднання (щоб підрозділ ураховував усі варіанти)
+    for p in products: p.pop('_kw', None)
     # ланцюжки перенаправлень стискаємо до кінцевої адреси
     live = {p['u'] for p in products}
     for k in list(red):
@@ -164,6 +205,8 @@ def run(products, details):
         red[k] = t
         if k in live or t not in live: red.pop(k)
     json.dump(red, open(rp, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    w = drop_wrong_descriptions(products, details)
+    print(f'Прибрано чужих описів: {w}')
     print(f'Підрозділи: за старим сайтом {d}, за схожістю назв {g}; об\'єднано карток {st["products"]}, зайвих варіантів {st["variants"]}')
     return st
 

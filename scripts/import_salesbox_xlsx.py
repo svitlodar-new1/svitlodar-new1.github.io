@@ -7,7 +7,11 @@ import openpyxl
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if len(sys.argv) < 2: sys.exit(__doc__)
 rows = list(openpyxl.load_workbook(sys.argv[1], read_only=True).active.iter_rows(values_only=True))
+HDR = ['id', 'available', 'availableStatus', 'name', 'description', 'price', 'discount', 'url', 'barcode', 'vendorCode', 'units', 'minCount', 'step', 'externalId', 'modifierId', 'stockType', 'parentId', 'isGrouped', 'allowNegativeStock', 'special', 'isService', 'isFixedStep', 'isTop', 'addToCartAutomatically', 'pictures', 'video', 'categories', 'wholeSales', 'stocksCount']
+if str(rows[0][0]).strip().isdigit():   # файл без рядка заголовків — беремо стандартний порядок колонок SalesBox
+    rows = [HDR] + rows
 H = rows[0]; ix = {h: i for i, h in enumerate(H)}
+oldcat = {}
 SP = re.compile(r'(?:^|\s)([А-ЯІЇЄҐA-Z][^:\n]{1,48}?):\s')
 def specs(d):
     ms = list(SP.finditer(d)); out = []
@@ -27,7 +31,9 @@ for r in rows[1:]:
     if d:
         if len(SP.findall(d)) >= 3: x['sp'] = specs(d); kinds['spec'] += 1
         elif len(d) >= 45 and not re.fullmatch(r'[\d\s.,/-]+', d) and d.lower()[:30] != name.lower()[:30]: x['d'] = d[:3000]; kinds['text'] += 1
+    if g('categories'): oldcat[code] = g('categories')
     if g('barcode'): x['b'] = g('barcode')
     if x: res[code] = x
 json.dump(res, open(os.path.join(BASE, 'data', 'salesbox_extra.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print(f'Товарів: {len(res)}; фото: {pics}; описів: {kinds["text"]}; наборів характеристик: {kinds["spec"]}')
+json.dump(oldcat, open(os.path.join(BASE, 'data', 'old_categories.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(f'Розділів старого сайту: {len(oldcat)}; ' + f'Товарів: {len(res)}; фото: {pics}; описів: {kinds["text"]}; наборів характеристик: {kinds["spec"]}')
