@@ -9,7 +9,7 @@ async function show(id,box){
   try{const d=await fs.getDoc(fs.doc(db,"orders",id));
     if(!d.exists()){box.append(el("div","sec","Замовлення не знайдено."));return}
     const o=d.data(),st=ST[o.status]||ST.new,c=el("section","sec");
-    c.append(el("h2",null,"Замовлення №"+id.slice(0,6).toUpperCase()));
+    c.append(el("h2",null,"Замовлення №"+(o.num||id.slice(0,6).toUpperCase())));
     const b=el("div","stk",st[0]);b.style.cssText="font-size:20px;color:"+(o.status==="cancelled"?"var(--no)":"var(--ok)");c.append(b,el("p",null,st[1]));if(o.paid){const pb=el("div","stk","✔ Оплачено онлайн");pb.style.cssText="color:var(--ok);margin:8px 0";c.append(pb)}
     const i=STEPS.indexOf(o.status);if(i>=0){const bar=el("div");bar.style.cssText="display:flex;gap:6px;margin:14px 0";STEPS.forEach((s,k)=>{const x=el("div");x.style.cssText="flex:1;height:8px;border-radius:99px;background:"+(k<=i?"linear-gradient(90deg,var(--ac2),var(--ac))":"var(--bd)");x.title=ST[s][0];bar.append(x)});c.append(bar)}
     const t=el("table","spec");const add=(k,v)=>{if(!v)return;const tr=el("tr");tr.append(el("td",null,k),el("td",null,v));t.append(tr)};

@@ -125,8 +125,9 @@ async function orders(){
   const box=$("ol");box.textContent="Завантаження…";
   try{const s=await fs.getDocs(fs.query(fs.collection(db,"orders"),fs.orderBy("createdAt","desc"),fs.limit(100)));
     box.textContent="";if(s.empty)box.textContent="Замовлень поки немає.";
+    const fl=el("input");fl.placeholder="Пошук за № замовлення, ім’ям або телефоном";fl.style.cssText="width:100%;max-width:420px;margin:0 0 12px;padding:9px 12px";fl.oninput=()=>{const q=fl.value.trim().toLowerCase();box.querySelectorAll(".o").forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))};box.append(fl);
     s.forEach(d=>{const o=d.data(),c=el("div","o"),t=o.createdAt?o.createdAt.toDate().toLocaleString("uk-UA"):"";
-      c.append(el("b",null,`№${d.id.slice(0,6).toUpperCase()} · ${t}`),
+      c.append(el("b",null,`№${o.num||d.id.slice(0,6).toUpperCase()} · ${t}`),
         el("div",null,`${o.name}, ${o.phone}`),el("div","m",o.delivery||""),el("div","m",o.payment?"Оплата: "+o.payment:""),el("div","m",o.comment||""));
       (o.items||[]).forEach(x=>c.append(el("div",null,`${x.name} × ${x.qty} = ${x.price*x.qty} грн`)));
       c.append(el("b",null,"Разом: "+o.total+" грн"));

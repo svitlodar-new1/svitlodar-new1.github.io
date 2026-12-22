@@ -11,8 +11,14 @@ service cloud.firestore {
       allow read: if true;
       allow write: if admin();
     }
+    // лічильник номерів замовлень: 1001, 1002, ... збільшується лише на 1
+    match /counters/orders {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1001;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+    }
     match /orders/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['name','phone','delivery','payment','comment','items','total','status','createdAt'])
+      allow create: if request.resource.data.keys().hasOnly(['name','phone','delivery','payment','comment','items','total','status','createdAt','num'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
         && request.resource.data.delivery is string && request.resource.data.delivery.size() <= 500
@@ -20,7 +26,8 @@ service cloud.firestore {
         && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000
         && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100
         && request.resource.data.status == 'new'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && (!('num' in request.resource.data) || request.resource.data.num == getAfter(/databases/$(database)/documents/counters/orders).data.n);
       // покупець бачить статус лише за посиланням із повним (довгим, випадковим) номером замовлення
       allow get: if true;
       allow list, update, delete: if admin();

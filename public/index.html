@@ -361,8 +361,14 @@ $("send").onclick=async()=>{
   const delivery=[$("o_dm").value,isPickup()?"":city,isPickup()?"":addr].filter(Boolean).join(" | ");
   $("send").disabled=true;$("res").textContent="Відправляємо…";
   try{
-    const r=await fs.addDoc(fs.collection(db,"orders"),{name,phone,delivery,payment:$("o_pay").value,comment:$("o_com").value.trim(),
-      items:L,total:L.reduce((a,x)=>a+x.price*x.qty,0),status:"new",createdAt:fs.serverTimestamp()});
+    const od={name,phone,delivery,payment:$("o_pay").value,comment:$("o_com").value.trim(),
+      items:L,total:L.reduce((a,x)=>a+x.price*x.qty,0),status:"new",createdAt:fs.serverTimestamp()};
+    let r,num=0;
+    try{ // послідовний номер замовлення: 1001, 1002… (лічильник у Firestore); якщо правила ще старі — звичайний номер
+      const oref=fs.doc(fs.collection(db,"orders")),cref=fs.doc(db,"counters","orders");
+      num=await fs.runTransaction(db,async t=>{const c=await t.get(cref),n=(c.exists()?c.data().n:1000)+1;t.set(cref,{n});t.set(oref,{...od,num:n});return n});
+      r=oref}
+    catch{num=0;r=await fs.addDoc(fs.collection(db,"orders"),od)}
     try{const h=JSON.parse(localStorage.getItem("ordlog")||"[]").filter(t=>Date.now()-t<36e5);h.push(Date.now());localStorage.setItem("ordlog",JSON.stringify(h))}catch{}
     cart={};save();drawCart();
     try{const m=JSON.parse(localStorage.getItem("myorders")||"[]");m.unshift(r.id);localStorage.setItem("myorders",JSON.stringify(m.slice(0,20)))}catch{}
@@ -371,7 +377,7 @@ $("send").onclick=async()=>{
         if(!q.ok)throw 0;const j=await q.json(),f=document.createElement("form");f.method="POST";f.action="https://www.liqpay.ua/api/3/checkout";f.acceptCharset="utf-8";
         [["data",j.data],["signature",j.signature]].forEach(([n,v])=>{const i=document.createElement("input");i.type="hidden";i.name=n;i.value=v;f.append(i)});document.body.append(f);f.submit();return}
       catch{$("res").textContent="Замовлення прийнято, але перейти до оплати не вдалося. Менеджер зателефонує й надішле посилання на оплату."}}
-    const rs=$("res");rs.textContent="Дякуємо! Замовлення №"+r.id.slice(0,6).toUpperCase()+" прийнято, ми зателефонуємо вам. ";
+    const rs=$("res");rs.textContent="Дякуємо! Замовлення №"+(num||r.id.slice(0,6).toUpperCase())+" прийнято, ми зателефонуємо вам. ";
     const la=el("a",null,"Стежити за статусом");la.href="/order?id="+r.id;la.style.cssText="color:var(--ac);font-weight:700";rs.append(la);
   }catch(e){$("res").textContent="Не вдалося відправити. Спробуйте ще раз або зателефонуйте: 097 962 79 14."}
   $("send").disabled=false};

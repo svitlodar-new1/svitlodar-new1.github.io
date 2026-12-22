@@ -13,7 +13,7 @@ const LP_PUBLIC = defineSecret("LIQPAY_PUBLIC_KEY");
 const LP_PRIVATE = defineSecret("LIQPAY_PRIVATE_KEY");
 
 const sha1b64 = (s) => crypto.createHash("sha1").update(s).digest("base64");
-const num = (id) => id.slice(0, 6).toUpperCase();
+const num = (id, o) => (o && o.num) || id.slice(0, 6).toUpperCase();
 const host = (req) => req.get("x-forwarded-host") || req.hostname;
 
 async function tg(text) {
@@ -29,7 +29,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({"&": "&amp;", "<":
 exports.onOrderCreated = onDocumentCreated({document: "orders/{id}", region: REGION, secrets: [TG_TOKEN, TG_CHAT]}, async (ev) => {
   const o = ev.data.data(), id = ev.params.id;
   const lines = (o.items || []).map((x) => `• ${esc(x.name)} × ${x.qty} = ${Math.round(x.price * x.qty * 100) / 100} грн`).join("\n");
-  await tg(`🛒 <b>Нове замовлення №${num(id)}</b>\n\n👤 ${esc(o.name)}\n📞 ${esc(o.phone)}\n🚚 ${esc(o.delivery)}\n💳 ${esc(o.payment)}\n${o.comment ? "💬 " + esc(o.comment) + "\n" : ""}\n${lines}\n\n<b>Разом: ${o.total} грн</b>`);
+  await tg(`🛒 <b>Нове замовлення №${num(id, o)}</b>\n\n👤 ${esc(o.name)}\n📞 ${esc(o.phone)}\n🚚 ${esc(o.delivery)}\n💳 ${esc(o.payment)}\n${o.comment ? "💬 " + esc(o.comment) + "\n" : ""}\n${lines}\n\n<b>Разом: ${o.total} грн</b>`);
 });
 
 // 2. Створення платежу LiqPay (викликається з сайту після оформлення замовлення). Суму беремо з бази, а не від покупця.
@@ -45,7 +45,7 @@ exports.liqpayCreate = onRequest({region: REGION, secrets: [LP_PUBLIC, LP_PRIVAT
     const base = "https://" + host(req);
     const data = Buffer.from(JSON.stringify({
       version: 3, public_key: LP_PUBLIC.value(), action: "pay", amount: o.total, currency: "UAH",
-      description: `Замовлення №${num(id)}, магазин Світлодар`, order_id: id, language: "uk",
+      description: `Замовлення №${num(id, o)}, магазин Світлодар`, order_id: id, language: "uk",
       result_url: `${base}/order?id=${id}`, server_url: `${base}/api/liqpay-callback`,
     })).toString("base64");
     res.json({data, signature: sha1b64(LP_PRIVATE.value() + data + LP_PRIVATE.value())});
@@ -65,7 +65,7 @@ exports.liqpayCallback = onRequest({region: REGION, secrets: [LP_PRIVATE, TG_TOK
     const patch = {liqpay: {status: p.status, id: p.payment_id || null, at: admin.firestore.FieldValue.serverTimestamp()}};
     if (p.status === "success" && okAmount && !o.paid) {
       patch.paid = true; patch.paidAt = admin.firestore.FieldValue.serverTimestamp();
-      await tg(`✅ <b>Оплачено онлайн</b> замовлення №${num(snap.id)}: ${o.total} грн (${esc(o.name)}, ${esc(o.phone)})`);
+      await tg(`✅ <b>Оплачено онлайн</b> замовлення №${num(snap.id, o)}: ${o.total} грн (${esc(o.name)}, ${esc(o.phone)})`);
     }
     await ref.update(patch);
     res.status(200).end("ok");
