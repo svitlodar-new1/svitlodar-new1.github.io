@@ -110,9 +110,9 @@ def _dedupe_inside(p, details, stat):
     groups = collections.OrderedDict()
     for v in p['v']:
         a = tuple(sorted((k, x) for k, x in (v.get('a') or {}).items() if k != 'Версія'))
-        groups.setdefault((a, (v.get('s') or '').strip().upper() or v['c']), []).append(v)
+        groups.setdefault((a, (v.get('s') or '').strip().upper() or v['c'], v.get('cash', 0)), []).append(v)
     out = []
-    for (a, s), vs in groups.items():
+    for (a, s, _cash), vs in groups.items():
         if len(vs) == 1: out.append(vs[0]); continue
         ps = [v['p'] for v in vs if v.get('p')]
         if not ps or max(ps) <= min(ps) * 1.02:

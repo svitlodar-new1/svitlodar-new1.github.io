@@ -198,6 +198,8 @@ def sb_img(x):
     for u in (x.get('previewURL'), x.get('originalURL')):
         if u and str(u).startswith('http'): return u
     return ''
+# «Ф2» у назві 1С означає товар, який продається лише за готівку
+CASH_RX = re.compile(r'(?<![A-Za-zА-Яа-яІіЇїЄє0-9])[ФфFf]\s?2(?![A-Za-zА-Яа-яІіЇїЄє0-9])')
 sb_used = set()
 rows, used = [], set()
 for code, e in stock.items():
@@ -207,7 +209,7 @@ for code, e in stock.items():
     if sb: sb_used.add(str(sb['internalId']).strip())
     # ціна: як на старому сайті це ціна колонки «ЛЕ»; якщо її немає, то «АО»
     price = e['prices'].get('ЛЕ') or e['prices'].get('АО') or (a and a['price'] and round(a['price'], 2)) or 0
-    rows.append({'c': code, 's': e['sku'], 'p': price, 'l': e['q'], 'q': sum(e['q'].values()), 'src': e['name'], 'a': a, 'img': sb_img(sb) if sb else '', 'bc': (sb or {}).get('barcode') or '', 'un': (sb or {}).get('units') or ''})
+    rows.append({'c': code, 's': e['sku'], 'p': price, 'l': e['q'], 'q': sum(e['q'].values()), 'src': e['name'], 'a': a, 'img': sb_img(sb) if sb else '', 'bc': (sb or {}).get('barcode') or '', 'un': (sb or {}).get('units') or '', 'cash': bool(CASH_RX.search(e['name']))})
 for sku, a in asf.items():
     if sku in used: continue
     sb = sb_sku.get(sbn(sku)); price = round(a['price'], 2) if a['price'] else 0
@@ -328,6 +330,7 @@ def emit(group, key):
     vs = []
     for g in sorted(group, key=lambda g: [float(re.sub(r'[^\d,]', '', g['attrs'].get(o, '0')).replace(',', '.') or 0) if o not in ('Колір', 'Характеристика', 'Виробник', 'Версія') else 0 for o in varying] + [g['attrs'].get('Колір', ''), g['attrs'].get('Характеристика', '')]):
         v = {'c': g['c'], 's': g['s'], 'p': g['p'], 'q': g['q'], 'l': g['l'], 'a': {o: g['attrs'].get(o, 'Не вказано') for o in varying}}
+        if g.get('cash'): v['cash'] = 1
         gi = (g['a'] and g['a']['image']) or g.get('img')
         if gi and len(group) > 1: v['i'] = gi
         vs.append(v)
