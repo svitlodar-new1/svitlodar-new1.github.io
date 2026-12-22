@@ -1,0 +1,26 @@
+name: Nova Poshta branches
+# Оновлює список міст і відділень Нової пошти для кошика (public/np). Запускається раз на місяць і вручну.
+on:
+  schedule:
+    - cron: "20 3 1 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  np:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download branches from Nova Poshta
+        env:
+          NP_API_KEY: ${{ secrets.NP_API_KEY }}   # необов'язково: довідники НП працюють і без ключа
+        run: python scripts/np_sync.py
+      - name: Commit changes
+        run: |
+          git config user.name "Svitlodar bot"
+          git config user.email "svitlodarlutsk@gmail.com"
+          git add -A public/np
+          if git diff --cached --quiet; then echo "Без змін"; else git commit -m "Оновлено відділення Нової пошти" && git push; fi
