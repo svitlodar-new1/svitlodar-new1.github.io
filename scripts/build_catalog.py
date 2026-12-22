@@ -16,7 +16,7 @@ CYR2LAT = str.maketrans('ВСВсв', 'BCBcb')
 BREAKER = re.compile(r'авт|диф|\b[1-4]\s?P\b|^[1-4]\s?пол', re.I)
 COLORS = r'(біл\w*|чорн\w*|сір\w*|антрацит\w*|графіт\w*|сталь|алюміній|червон\w*|жовт\w*|син\w*|зелен\w*|коричнев\w*|беж\w*|срібл\w*|золот\w*|крем\w*|бронз\w*|шампан\w*|перлин\w*|помаранч\w*|прозор\w*|мідь|слонов\w+ кістк\w*)'
 OPTS = ['Струм', 'Характеристика', 'Відключаюча здатність', 'Струм витоку', 'Потужність', 'Напруга', 'Жили', 'Переріз',
-        'Діаметр', 'Розмір', 'Довжина', 'Кількість постів', 'Колір', 'Виробник', 'Версія']
+        'Діаметр', 'Розмір', 'Довжина', 'Кількість постів', 'Колір', 'Виробник', 'Оплата', 'Версія']
 
 def num(x): return str(x).replace('.', ',')
 RULES = [  # (атрибут, regex, форматер, лише для автоматів)
@@ -209,7 +209,7 @@ for code, e in stock.items():
     if sb: sb_used.add(str(sb['internalId']).strip())
     # ціна: як на старому сайті це ціна колонки «ЛЕ»; якщо її немає, то «АО»
     price = e['prices'].get('ЛЕ') or e['prices'].get('АО') or (a and a['price'] and round(a['price'], 2)) or 0
-    rows.append({'c': code, 's': e['sku'], 'p': price, 'l': e['q'], 'q': sum(e['q'].values()), 'src': e['name'], 'a': a, 'img': sb_img(sb) if sb else '', 'bc': (sb or {}).get('barcode') or '', 'un': (sb or {}).get('units') or '', 'cash': bool(CASH_RX.search(e['name']))})
+    rows.append({'c': code, 's': e['sku'], 'p': price, 'l': e['q'], 'q': sum(e['q'].values()), 'src': re.sub(r'\s{2,}', ' ', CASH_RX.sub(' ', e['name'])).strip(' _'), 'a': a, 'img': sb_img(sb) if sb else '', 'bc': (sb or {}).get('barcode') or '', 'un': (sb or {}).get('units') or '', 'cash': bool(CASH_RX.search(e['name']))})
 for sku, a in asf.items():
     if sku in used: continue
     sb = sb_sku.get(sbn(sku)); price = round(a['price'], 2) if a['price'] else 0
@@ -232,7 +232,7 @@ if ONLY_IN_EXPORTS:
     print(f'Видалено позицій, яких немає у вигрузках залишків: {_n - len(rows)}')
 
 CAB_NOISE = re.compile(r"\b(?:силов\w*|провід|провод|установ\w*\.?|з.єдн\.?|соед\.?|шнур|гнучк\w*|гибк\w*|негорюч\w*\.?|димоневиділяюч\w*)(?=\W|$)", re.I)
-CAB_PROD = re.compile(r"(?<![\w])(ЕЛІТКАБЕЛЬ|ЗЗКМ|ЗЗЦМ|ЮКК|ІнтерЕлектро|Ф2|ПК|Elkond)(?![\w])", re.I)
+CAB_PROD = re.compile(r"(?<![\w])(ЕЛІТКАБЕЛЬ|ЗЗКМ|ЗЗЦМ|ЮКК|ІнтерЕлектро|ПК|Elkond)(?![\w])", re.I)
 CAB_SUF = {'нг', 'нгд', 'нд', 'ls', '(ls)', 'нг-нд', 'нг-ls', 'нгд-ls', '-нд', '(нд)', 'ls(нд)'}
 CAB_SEC = re.compile(r"(\d+)\s?[xхХX]\s?(\d+(?:[.,]\d+)?)(?:\s?\+\s?(\d+)\s?[xхХX]\s?(\d+(?:[.,]\d+)?))?")
 def cable_parse(src):
@@ -240,6 +240,7 @@ def cable_parse(src):
     if re.search(r'барабан|utp|awg|\bcat\d', src, re.I): return None
     text = re.sub(r'(?i)^кабель_', '', src).replace('_', ' ')
     text = re.sub(r'(?i)\bкабель\b', ' ', text)
+    text = CASH_RX.sub(' ', text)   # «Ф2» — це не виробник, а ознака «тільки готівка»; вона виставляється окремо
     attrs = {}
     prod = [m.upper() for m in CAB_PROD.findall(text)]
     if prod:
@@ -324,11 +325,13 @@ ASF_DESC = 'Серія Schneider Electric Asfora: простий і витонч
 products, details = [], {}
 def emit(group, key):
     first = group[0]
+    if any(g.get('cash') for g in group) and not all(g.get('cash') for g in group):   # у картці є і готівкові, і звичайні варіанти: це окремий вибір
+        for g in group: g['attrs']['Оплата'] = 'Тільки готівка' if g.get('cash') else 'Звичайна'
     varying = [o for o in OPTS if len({g['attrs'].get(o) for g in group}) > 1]
     img = next((g['a']['image'] for g in group if g['a'] and g['a']['image']), '') or next((g['img'] for g in group if g.get('img')), '')
     desc = ''
     vs = []
-    for g in sorted(group, key=lambda g: [float(re.sub(r'[^\d,]', '', g['attrs'].get(o, '0')).replace(',', '.') or 0) if o not in ('Колір', 'Характеристика', 'Виробник', 'Версія') else 0 for o in varying] + [g['attrs'].get('Колір', ''), g['attrs'].get('Характеристика', '')]):
+    for g in sorted(group, key=lambda g: [float(re.sub(r'[^\d,]', '', g['attrs'].get(o, '0')).replace(',', '.') or 0) if o not in ('Колір', 'Характеристика', 'Виробник', 'Оплата', 'Версія') else 0 for o in varying] + [g['attrs'].get('Колір', ''), g['attrs'].get('Характеристика', '')]):
         v = {'c': g['c'], 's': g['s'], 'p': g['p'], 'q': g['q'], 'l': g['l'], 'a': {o: g['attrs'].get(o, 'Не вказано') for o in varying}}
         if g.get('cash'): v['cash'] = 1
         gi = (g['a'] and g['a']['image']) or g.get('img')
