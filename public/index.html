@@ -43,7 +43,7 @@ button{cursor:pointer;transition:.15s}button:hover{border-color:var(--ac)}
 .box h3{margin:0;padding:14px 10px 8px;font-size:16px;font-weight:800}
 .gp{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none;padding:12px 10px;font-weight:700;text-align:left}
 .gp:hover{color:var(--ac)}.gp small{color:var(--mut);font-weight:500}.gp.on{color:var(--ac)}
-.subs{display:none}.sub{padding:4px 0 8px 10px;display:none}.sub.on{display:block}
+.leaf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.leaf:empty{display:none}.leaf button{border-radius:99px;background:var(--soft);padding:7px 13px;font-size:13px;border:1px solid transparent;cursor:pointer;color:inherit;font:inherit;font-size:13px}.leaf button small{opacity:.6;margin-left:5px}.leaf button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.subs{display:none}.sub{padding:4px 0 8px 10px;display:none}.sub.on{display:block}
 .sub button{display:flex;width:100%;justify-content:space-between;border:0;background:none;padding:7px 10px;border-radius:8px;color:var(--mut);font-weight:500;text-align:left}
 .sub button:hover,.sub button.on{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)}
 .nw{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer}.nw:hover{background:var(--soft)}
@@ -114,7 +114,7 @@ a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#
 <div class="bar"><select id="so"><option value="">За замовчуванням</option><option value="a">Ціна: від низької</option><option value="d">Ціна: від високої</option><option value="n">За назвою</option></select>
 <button id="fbtn">Фільтри ▾</button><button class="dn" id="dn" title="Щільність сітки">▦</button><span class="cnt" id="cnt"></span></div>
 <div class="flt" id="flt"><label>Бренд<select id="fb"><option value="">Усі бренди</option></select></label><label>Ціна від<input type="number" id="pmin" min="0"></label><label>до<input type="number" id="pmax" min="0"></label><label style="grid-auto-flow:column;align-items:center;gap:8px;text-transform:none;font-size:13px"><input type="checkbox" id="ord" style="width:18px;height:18px"> Показувати й товари під замовлення</label><button id="rst">Скинути</button></div>
-<div id="info" class="msg">Завантаження…</div><div class="grid" id="g"></div><div class="pg" id="pg"></div>
+<div id="leaf" class="leaf"></div><div id="info" class="msg">Завантаження…</div><div class="grid" id="g"></div><div class="pg" id="pg"></div>
 </section></main>
 <footer><div class="w"><div><div class="lg"><img src="/img/logo-2026.png" alt=""><span>Світлодар</span></div><p style="cursor:default">Магазин електротоварів і світлотехніки. Електротехніка, освітлення, кабель, монтажна продукція.</p><p class="sl" style="cursor:default">Продавець: ПП «Люкс-Ефект». Юридична адреса: 45663, Волинська обл., Луцький р-н, с. Лаврів, вул. Лісова, 8.</p></div>
 <div><h4>Світлодар</h4><a id="about">Про компанію</a><a href="/order">Мої замовлення</a><a href="/oplata">Способи оплати</a><a href="/dostavka">Доставка та повернення</a><a href="/privacy">Політика конфіденційності</a><a href="/terms">Умови використання</a><a href="tel:+380979627914">Гаряча лінія: 097 962 79 14</a><a href="mailto:svitlodarlutsk@gmail.com">Написати нам</a></div>
@@ -153,7 +153,7 @@ import {db,fs,SHOP} from "./fb.js";
 let LOCAL={};try{LOCAL=await (await fetch("/img/list.json")).json()}catch{}
 const $=i=>document.getElementById(i);
 const GROUPS=[["Автоматика",["Автоматичні вимикачі","Автоматика та захист","Кнопки та пости керування","Лічильники","Датчики"]],["Освітлення",["Лампи","Світильники","Аксесуари для освітлення","Гірлянди"]],["Електрофурнітура",["Розетки та вилки","Вимикачі","Рамки"]],["Кабель",["Кабель і провід"]],["Монтажна продукція",["Кріплення","Клеми та арматура","Інструмент та оснастка"]],["Бокси та щити",["Щити та коробки"]],["Кабельні системи",["Лотки та кабель-канали","Ізоляція та гофра"]],["Мобільні аксесуари",["Дата-кабелі","Зарядні пристрої","Автотримачі","Навушники та аудіо"]],["Батарейки та акумулятори",["Батарейки"]],["Інше",["Інше"]]];
-let items=[],byCode={},cart={},favs=new Set(),grp="",cat="",page=1,dense=false,favMode=false;
+let items=[],byCode={},cart={},favs=new Set(),grp="",cat="",leaf="",page=1,dense=false,favMode=false;
 try{cart=JSON.parse(localStorage.getItem("cart2")||"{}");favs=new Set(JSON.parse(localStorage.getItem("favs")||"[]"))}catch{}
 const money=n=>n?Number(n).toLocaleString("uk-UA",{maximumFractionDigits:2})+" ₴":"Ціну уточнюйте";
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
@@ -205,7 +205,7 @@ var SYN={};[["асфора","asfora"],["шнейдер","schneider"],["шнай�
 function alts(w){const n=nz(w);return [stem(n),...(SYN[n]||[]).map(x=>stem(nz(x)))]}
 function list(){const q=$("q").value.trim().toLowerCase(),b=$("fb").value,so=$("so").value,a=parseFloat($("pmin").value)||0,z=parseFloat($("pmax").value)||1e12;
   const gc=grp?(GROUPS.find(g=>g[0]===grp)||[0,[]])[1]:null;
-  let l=items.filter(p=>p.v.length&&(!favMode||favs.has(p.id))&&(!cat||p.category===cat)&&(!gc||gc.includes(p.category))&&(!b||p.brand===b)&&(p._m>=a||p._m>1e11)&&(p._m<=z||(p._m>1e11&&z>=1e12))&&(!q||q.split(/\s+/).every(w=>alts(w).some(x=>p._s.includes(x)))));
+  let l=items.filter(p=>p.v.length&&(!favMode||favs.has(p.id))&&(!cat||p.category===cat)&&(!leaf||(p.sub||"Інші")===leaf)&&(!gc||gc.includes(p.category))&&(!b||p.brand===b)&&(p._m>=a||p._m>1e11)&&(p._m<=z||(p._m>1e11&&z>=1e12))&&(!q||q.split(/\s+/).every(w=>alts(w).some(x=>p._s.includes(x)))));
   if(so==="a")l.sort((x,y)=>x._m-y._m);else if(so==="d")l.sort((x,y)=>(y._m>1e11?0:y._m)-(x._m>1e11?0:x._m));else if(so==="n")l.sort((x,y)=>x.name.localeCompare(y.name,"uk"));
   return l}
 const sel={};
@@ -275,18 +275,27 @@ function pager(total){
   const pv=el("button",null,"‹");pv.disabled=page===1;pv.onclick=()=>go(page-1);box.append(pv);
   let last=0;set.forEach(n=>{if(n-last>1)box.append(el("span",null,"…"));const b=el("button",n===page?"on":"",n);b.onclick=()=>go(n);box.append(b);last=n});
   const nx=el("button",null,"›");nx.disabled=page===pages;nx.onclick=()=>go(page+1);box.append(nx)}
+function drawLeaf(){
+  const box=$("leaf");box.textContent="";
+  const G=GROUPS.find(g=>g[0]===grp),cs=cat?[cat]:(G&&G[1].filter(c=>items.some(p=>p.v.length&&p.category===c)).length===1?[G[1].find(c=>items.some(p=>p.v.length&&p.category===c))]:[]);
+  if(!cs.length)return;
+  const n={};items.filter(p=>p.v.length&&cs.includes(p.category)).forEach(p=>{const k=p.sub||"Інші";n[k]=(n[k]||0)+1});
+  const ks=Object.keys(n).sort((a,b)=>a==="Інші"?1:b==="Інші"?-1:n[b]-n[a]);if(ks.length<2)return;
+  const mk=(k,t,c)=>{const b=el("button",leaf===k?"on":"");b.append(t);if(c!=null)b.append(el("small",null,c));b.onclick=()=>{leaf=k;page=1;render()};box.append(b)};
+  mk("","Усі підвиди",null);ks.forEach(k=>mk(k,k,n[k]))}
 function render(){
+  if(render._k!==grp+"|"+cat){if(render._k!==undefined)leaf="";render._k=grp+"|"+cat}
   drawBrands();
   const l=list(),g=$("g");g.textContent="";g.className="grid"+(dense?" dense":"");
   const pages=Math.max(1,Math.ceil(l.length/PS()));if(page>pages)page=pages;
   $("info").textContent=items.length?(l.length?"":favMode?"В обраному поки порожньо.":"Нічого не знайдено. Спробуйте інший запит."):"";
   $("cnt").textContent=items.length?"Показано "+Math.min(PS(),l.length-(page-1)*PS())+" / "+l.length+" результатів":"";
   l.slice((page-1)*PS(),page*PS()).forEach(p=>g.append(card(p)));
-  pager(l.length);drawSide()}
+  pager(l.length);drawSide();drawLeaf()}
 let tm;["q","fb","so","pmin","pmax"].forEach(i=>$(i).addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{page=1;render()},200)}));
 $("ord").onchange=()=>{applyStock();page=1;render();drawNew()};
 $("fbtn").onclick=()=>$("flt").classList.toggle("on");
-$("rst").onclick=()=>{["q","fb","pmin","pmax"].forEach(i=>$(i).value="");$("ord").checked=false;applyStock();$("so").value="";grp="";cat="";favMode=false;page=1;render()};
+$("rst").onclick=()=>{["q","fb","pmin","pmax"].forEach(i=>$(i).value="");$("ord").checked=false;applyStock();$("so").value="";grp="";cat="";leaf="";favMode=false;page=1;render()};
 $("dn").onclick=()=>{dense=!dense;$("dn").classList.toggle("on",dense);page=1;render()};
 $("favBtn").onclick=()=>{favMode=!favMode;page=1;toast(favMode?"Показано обране":"Показано всі товари");render()};
 $("fb2").onclick=()=>$("fab").classList.toggle("on");$("about").onclick=()=>$("ab").showModal();$("abx").onclick=()=>$("ab").close();
@@ -371,6 +380,7 @@ save();
 const U=new URLSearchParams(location.search);
 if(U.get("q"))$("q").value=U.get("q");
 if(U.get("c")){const c=U.get("c"),g=GROUPS.find(g=>g[1].includes(c));if(g)grp=g[0];cat=c}
+if(U.get("sub"))leaf=U.get("sub");
 if(U.get("fav"))favMode=true;
 let cache=null;
 try{cache=JSON.parse(localStorage.getItem("cat2")||"null");if(cache&&cache.items){items=cache.items;index();drawNew();render()}}catch{}

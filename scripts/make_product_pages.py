@@ -116,6 +116,11 @@ for p in P:
 open(os.path.join(PUB, 'feed.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Світлодар</title>'
     f'<link>{_x(site)}</link><description>Електротовари та освітлення, Луцьк</description>' + ''.join(_items) + '</channel></rss>')
 print('Позицій у фіді Google Merchant:', len(_items))
+# старі адреси об'єднаних карток ведуть на нову (301)
+_mp = os.path.join(BASE, 'data', 'merged_slugs.json')
+_red = json.load(open(_mp, encoding='utf-8')) if os.path.exists(_mp) else {}
+open(os.path.join(PUB, '_redirects'), 'w', encoding='utf-8').write('# об\'єднані картки товарів\n' + ''.join(f'/p/{k} /p/{v} 301\n' for k, v in _red.items()))
+print('Перенаправлень зі старих адрес:', len(_red))
 rb = os.path.join(PUB, 'robots.txt')
 open(rb, 'w', encoding='utf-8').write(f'User-agent: *\nDisallow: /admin\nSitemap: {site}/sitemap.xml\n')
 print(f'Сторінок товарів: {len(urls) - 5}; адреса сайту в sitemap: {site}')

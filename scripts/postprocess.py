@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Постобробка каталогу: підрозділи (як на старому сайті) та об'єднання дублів.
+Викликається з build_catalog.py; окремо: python scripts/postprocess.py products.json details.json"""
+import sys, os, re, json, collections
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(BASE, 'data')
+
+def _load(name, default):
+    p = os.path.join(DATA, name)
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else default
+
+def norm(n): return re.sub(r'[^a-zа-яіїє0-9]+', '', str(n).lower())
+def toks(n): return {t for t in re.findall(r'[a-zа-яіїє]{3,}', str(n).lower())}
+
+# ---------- 1. підрозділи ----------
+def assign_subs(products):
+    subs, old = _load('subcategories.json', {}), _load('old_categories.json', {})
+    done = 0
+    for p in products:
+        votes = collections.Counter(old[v['c'].strip()] for v in p['v'] if v['c'].strip() in old and old[v['c'].strip()] in subs)
+        p.pop('sub', None)
+        if not votes: continue
+        cat, sub = subs[votes.most_common(1)[0][0]]
+        if cat: p['category'] = cat
+        p['sub'] = sub; p['_k'] = 1; done += 1
+    # решту — за схожістю назв із вже розкладеними (лише впевнені випадки)
+    ref = collections.defaultdict(list)
+    for p in products:
+        if p.get('_k'): ref[p['category']].append((toks(p['name']), p['sub']))
+    guess = 0
+    for p in products:
+        if p.get('_k') or p['category'] not in ref: continue
+        t = toks(p['name'])
+        if not t: continue
+        sc = []
+        for rt, s in ref[p['category']]:
+            u = len(t | rt)
+            if u:
+                j = len(t & rt) / u
+                if j >= 0.34: sc.append((j, s))
+        if not sc: continue
+        sc.sort(reverse=True); top = sc[:5]
+        w = collections.Counter()
+        for j, s in top: w[s] += j
+        s, wv = w.most_common(1)[0]
+        if wv / sum(w.values()) >= 0.6: p['sub'] = s; guess += 1
+    for p in products:   # автоматичні вимикачі — за кількістю полюсів у назві (цифри схожість назв не розрізняє)
+        if p['category'] == 'Автоматичні вимикачі':
+            n = p['name']
+            m = re.search(r'1\s*P\s*\+\s*N', n, re.I)
+            m = m and 2 or (re.search(r'(?<![\d,.])([1-4])\s*[-_]?\s*пол', n, re.I) or re.search(r'(?<![\dA-Za-z,.])([1-4])\s*P(?![A-Za-z])', n)) and int((re.search(r'(?<![\d,.])([1-4])\s*[-_]?\s*пол', n, re.I) or re.search(r'(?<![\dA-Za-z,.])([1-4])\s*P(?![A-Za-z])', n)).group(1))
+            if m: p['sub'] = f'{m}-полюсні'
+    for p in products: p.pop('_k', None)
+    return done, guess
+
+# ---------- 2. об'єднання дублів ----------
+def _opts(p):
+    keys = []
+    for v in p['v']:
+        for k in (v.get('a') or {}):
+            if k not in keys: keys.append(k)
+    return [k for k in keys if len({(v.get('a') or {}).get(k) for v in p['v']}) > 1]
+
+def _merge_variants(vs):
+    vs = sorted(vs, key=lambda v: -(v.get('q') or 0))
+    m = dict(vs[0]); rest = vs[1:]
+    qs = [v.get('q') for v in vs if v.get('q') is not None]
+    m['q'] = sum(qs) if qs else None
+    l = collections.Counter()
+    for v in vs:
+        for k, x in (v.get('l') or {}).items(): l[k] += x or 0
+    if l: m['l'] = dict(l)
+    if not m.get('i'):
+        m['i'] = next((v['i'] for v in rest if v.get('i')), None)
+        if not m['i']: m.pop('i')
+    c2 = list(m.get('c2', [])) + [v['c'] for v in rest] + [c for v in rest for c in v.get('c2', [])]
+    m['c2'] = c2
+    return m
+
+def _dedupe_inside(p, details, stat):
+    """однакові артикул і ознаки (крім «Версія») та майже однакова ціна — це той самий товар, записаний двічі"""
+    groups = collections.OrderedDict()
+    for v in p['v']:
+        a = tuple(sorted((k, x) for k, x in (v.get('a') or {}).items() if k != 'Версія'))
+        groups.setdefault((a, (v.get('s') or '').strip().upper() or v['c']), []).append(v)
+    out = []
+    for (a, s), vs in groups.items():
+        if len(vs) == 1: out.append(vs[0]); continue
+        ps = [v['p'] for v in vs if v.get('p')]
+        if not ps or max(ps) <= min(ps) * 1.02:
+            m = _merge_variants(vs); out.append(m); stat['variants'] += len(vs) - 1
+            d = details.get(p['id'], {}).get('vs', {})
+            for v in vs[1:]:
+                if v['c'] in d and m['c'] not in d: d[m['c']] = d[v['c']]
+        else:
+            out.extend(vs)
+    for v in out:
+        if v.get('a') and 'Версія' in v['a']: del v['a']['Версія']
+    # якщо після очищення лишились однакові набори ознак — нумеруємо «Версія»
+    cnt = collections.Counter(tuple(sorted((v.get('a') or {}).items())) for v in out)
+    seen = collections.Counter()
+    for v in out:
+        key = tuple(sorted((v.get('a') or {}).items()))
+        if cnt[key] > 1:
+            seen[key] += 1; v.setdefault('a', {})['Версія'] = f'Варіант {seen[key]}'
+    p['v'] = out; p['opts'] = _opts(p)
+
+def merge_products(products, details, redirects):
+    stat = collections.Counter()
+    for p in products: _dedupe_inside(p, details, stat)
+    # однакова нормалізована назва + бренд + розділ -> одна картка (напр. Asfora: білий/крем та метал)
+    groups = collections.defaultdict(list)
+    for p in products: groups[(norm(p['name']), p.get('brand', ''), p['category'])].append(p)
+    drop = set()
+    for key, ps in groups.items():
+        if len(ps) < 2: continue
+        ks = [frozenset(k for v in x['v'] for k in (v.get('a') or {}) if k != 'Версія') for x in ps]
+        if len(set(ks)) != 1 or not ks[0]: continue          # різні набори ознак — не об'єднуємо
+        ps.sort(key=lambda x: -len(x['v'])); main = ps[0]
+        for o in ps[1:]:
+            main['v'].extend(o['v']); drop.add(o['id']); redirects[o['u']] = main['u']; stat['products'] += 1
+            dm, do = details.setdefault(main['id'], {}), details.get(o['id'], {})
+            dm.setdefault('vs', {}).update({c: x for c, x in (do.get('vs') or {}).items() if c not in dm['vs']})
+            if not dm.get('d') and do.get('d'): dm['d'] = do['d']
+            if not main.get('desc') and o.get('desc'): main['desc'] = o['desc']
+            if not main.get('image') and o.get('image'): main['image'] = o['image']
+        _dedupe_inside(main, details, stat)
+    # однаковий артикул у різних картках з майже однаковою назвою
+    by = collections.defaultdict(list)
+    for p in products:
+        if p['id'] in drop: continue
+        for v in p['v']:
+            s = (v.get('s') or '').strip().upper()
+            if s and len(s) >= 4: by[s].append(p)
+    for s, ps in by.items():
+        ids = list(dict.fromkeys(x['id'] for x in ps))
+        if len(ids) < 2: continue
+        ps = [x for x in {x['id']: x for x in ps}.values() if x['id'] not in drop]
+        if len(ps) < 2: continue
+        ps.sort(key=lambda x: -len(x['v'])); main = ps[0]
+        for o in ps[1:]:
+            a, b = toks(main['name']), toks(o['name'])
+            if o['id'] in drop or not a or not b or len(a & b) / len(a | b) < 0.75: continue
+            if o['category'] != main['category']: continue
+            main['v'].extend(o['v']); drop.add(o['id']); redirects[o['u']] = main['u']; stat['products'] += 1
+            do = details.get(o['id'], {}); dm = details.setdefault(main['id'], {})
+            dm.setdefault('vs', {}).update({c: x for c, x in (do.get('vs') or {}).items() if c not in dm['vs']})
+        _dedupe_inside(main, details, stat)
+    products[:] = [p for p in products if p['id'] not in drop]
+    for i in drop: details.pop(i, None)
+    return stat
+
+def run(products, details):
+    rp = os.path.join(DATA, 'merged_slugs.json')
+    red = json.load(open(rp, encoding='utf-8')) if os.path.exists(rp) else {}
+    d, g = assign_subs(products)
+    st = merge_products(products, details, red)
+    assign_subs(products)      # після об'єднання (щоб підрозділ ураховував усі варіанти)
+    # ланцюжки перенаправлень стискаємо до кінцевої адреси
+    live = {p['u'] for p in products}
+    for k in list(red):
+        t = red[k]; n = 0
+        while t in red and n < 10: t = red[t]; n += 1
+        red[k] = t
+        if k in live or t not in live: red.pop(k)
+    json.dump(red, open(rp, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    print(f'Підрозділи: за старим сайтом {d}, за схожістю назв {g}; об\'єднано карток {st["products"]}, зайвих варіантів {st["variants"]}')
+    return st
+
+if __name__ == '__main__':
+    pp, dp = sys.argv[1], sys.argv[2]
+    P = json.load(open(pp, encoding='utf-8')); D = json.load(open(dp, encoding='utf-8'))
+    run(P, D)
+    json.dump(P, open(pp, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(D, open(dp, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

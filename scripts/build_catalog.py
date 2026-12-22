@@ -400,6 +400,9 @@ for _p in products:
             if re.search(_rx, _p['name'], re.I if _b not in ('УЕА',) else 0):
                 _p['brand'] = _b; _nb += 1; break
 print('Бренд визначено за назвою:', _nb)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import postprocess
+postprocess.run(products, details)   # підрозділи як на старому сайті та об'єднання дублів
 json.dump(products, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump(details, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'details.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(f'Позицій: {len(products)} (з вибором варіантів: {multi}, окремих: {single}); варіантів усього: {len(rows)}')

@@ -86,10 +86,11 @@ async function catalog(){let c=null;try{c=JSON.parse(localStorage.getItem("cat2"
     if(m.exists()&&(!c||c.version!==m.data().version)){const parts=await Promise.all(Array.from({length:m.data().parts},(_,i)=>fs.getDoc(fs.doc(db,"catalog","c"+i))));
       c={version:m.data().version,items:parts.flatMap(d=>d.exists()?d.data().items:[])};try{localStorage.setItem("cat2",JSON.stringify(c))}catch{}}}catch{}
   return (c&&c.items)||[]}
-function start(){if(QV&&P.v.some(v=>v.c===QV))sel=QV;draw()}
+const findQ=q=>{const v=q&&P.v.find(v=>v.c===q||(v.c2||[]).includes(q));return v?v.c:null};
+function start(){const qc=findQ(QV);if(qc)sel=qc;draw()}
 if(P)start();
 ALL=await catalog();
-if(P){const live=ALL.find(x=>x.id===P.id);if(live){P=live;if(!P.v.some(v=>v.c===sel))sel=null;if(QV&&P.v.some(v=>v.c===QV)&&!sel)sel=QV;draw()}else drawRel()}
+if(P){const live=ALL.find(x=>x.id===P.id);if(live){P=live;if(!P.v.some(v=>v.c===sel))sel=null;if(!sel){const qc=findQ(QV);if(qc)sel=qc}draw()}else drawRel()}
 else{const slug=new URLSearchParams(location.search).get("s")||decodeURIComponent(location.pathname.replace(/\/+$/,"").split("/").pop());
   P=ALL.find(x=>x.u===slug||x.id===slug);
   if(!P){try{P=(await (await fetch("/products.json")).json()).find(x=>x.u===slug||x.id===slug)}catch{}}
