@@ -44,13 +44,14 @@ const kyivDate = (now) => new Intl.DateTimeFormat("uk-UA", {timeZone: "Europe/Ky
 async function setup(env, f, body) {
   const cp = (await np(env, f, "Counterparty", "getCounterparties", {CounterpartyProperty: "Sender", Page: "1"})).data || [];
   if (!cp.length) throw new Error("У кабінеті Нової пошти немає відправника (контрагента). Створіть його в кабінеті.");
-  const c = cp[0];
+  const c = cp.find((x) => x.Ref === body.counterparty) || cp[0];
+  const counterparties = cp.map((x) => ({ref: x.Ref, name: x.Description}));
   const contacts = ((await np(env, f, "Counterparty", "getCounterpartyContactPersons", {Ref: c.Ref, Page: "1"})).data || [])
     .map((x) => ({ref: x.Ref, name: x.Description, phone: x.Phones}));
   const city = String(body.city || "Луцьк").trim();
   const ws = ((await np(env, f, "Address", "getWarehouses", {CityName: city, Limit: "500", Language: "UA"})).data || [])
     .map((w) => ({ref: w.Ref, cityRef: w.CityRef, name: w.Description, kind: w.TypeOfWarehouse}));
-  return {counterparty: {ref: c.Ref, name: c.Description}, contacts, warehouses: ws};
+  return {counterparty: {ref: c.Ref, name: c.Description}, counterparties, contacts, warehouses: ws};
 }
 
 // Знаходить місто й відділення одержувача за текстом із замовлення

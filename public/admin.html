@@ -131,21 +131,27 @@ async function npCall(path,body){
 async function npGet(){try{const d=await fs.getDoc(fs.doc(db,"settings","np"));return d.exists()?d.data():null}catch{return null}}
 async function npSettings(){
   const box=$("npbox");box.textContent="";const cur=await npGet();
-  box.append(el("h3",null,"Відправник Нової пошти"),el("div","m",cur?`Збережено: ${cur.contactName||""}, відділення: ${cur.warehouseName||""}`:"Ще не налаштовано. Натисніть «Завантажити дані з Нової пошти», оберіть контактну особу та відділення, з якого відправляєте."));
+  box.append(el("h3",null,"Відправник Нової пошти"),el("div","m",cur?`Збережено: відправник ${cur.counterpartyName||""}, контакт ${cur.contactName||""}, відділення: ${cur.warehouseName||""}`:"Ще не налаштовано. Натисніть «Завантажити дані з Нової пошти», оберіть контактну особу та відділення, з якого відправляєте."));
   const city=el("input");city.value=(cur&&cur.city)||"Луцьк";city.placeholder="Місто відправлення";city.style.cssText="margin:8px 8px 8px 0";
   const ph=el("input");ph.value=(cur&&cur.phone)||"0979627914";ph.placeholder="Телефон відправника";ph.style.cssText="margin:8px 8px 8px 0";
   const ld=el("button","p","Завантажити дані з Нової пошти");const out=el("div");box.append(city,ph,ld,out);
-  ld.onclick=async()=>{out.textContent="Завантажуємо…";try{
-    const s=await npCall("setup",{city:city.value});out.textContent="";
+  let cpRef="";
+  const load=async()=>{out.textContent="Завантажуємо…";try{
+    const s=await npCall("setup",{city:city.value,counterparty:cpRef});out.textContent="";
+    const scp=document.createElement("select");scp.style.cssText="display:block;margin:8px 0;max-width:100%";
+    s.counterparties.forEach(c=>{const o=el("option",null,c.name);o.value=c.ref;scp.append(o)});scp.value=s.counterparty.ref;
+    scp.onchange=()=>{cpRef=scp.value;load()};
+    out.append(el("div","m","Відправник на накладній (назва компанії з кабінету Нової пошти)"),scp);
     if(!s.warehouses.length)throw new Error("У місті «"+city.value+"» не знайдено відділень.");
     const sc=document.createElement("select"),sw=document.createElement("select");sc.style.cssText=sw.style.cssText="display:block;margin:8px 0;max-width:100%";
     s.contacts.forEach((c,i)=>{const o=el("option",null,c.name+(c.phone?" · "+c.phone:""));o.value=i;sc.append(o)});
     s.warehouses.forEach((w,i)=>{const o=el("option",null,w.name);o.value=i;sw.append(o)});
     const sv=el("button","p","Зберегти");out.append(el("div","m","Контактна особа відправника"),sc,el("div","m","Відділення, з якого відправляєте"),sw,sv);
     sv.onclick=async()=>{const c=s.contacts[sc.value]||{},w=s.warehouses[sw.value];
-      try{await fs.setDoc(fs.doc(db,"settings","np"),{counterparty:s.counterparty.ref,contact:c.ref||"",contactName:c.name||"",phone:ph.value.trim(),warehouse:w.ref,warehouseName:w.name,cityRef:w.cityRef,city:city.value.trim()});
+      try{await fs.setDoc(fs.doc(db,"settings","np"),{counterparty:s.counterparty.ref,counterpartyName:s.counterparty.name,contact:c.ref||"",contactName:c.name||"",phone:ph.value.trim(),warehouse:w.ref,warehouseName:w.name,cityRef:w.cityRef,city:city.value.trim()});
         say("Налаштування Нової пошти збережено.");npSettings()}catch(e){say("Не вдалося зберегти: "+(e.code||e.message))}}
-  }catch(e){out.textContent="Помилка: "+e.message}}}
+  }catch(e){out.textContent="Помилка: "+e.message}};
+  ld.onclick=()=>{cpRef="";load()}}
 function npForm(o,ref,card,done){
   const f=el("div");f.style.cssText="margin-top:10px;padding:10px;border:1px dashed var(--bd);border-radius:10px";
   const p=String(o.name||"").trim().split(/\s+/),mk=(l,v,w)=>{const x=el("input");x.value=v||"";x.placeholder=l;x.title=l;x.style.cssText="margin:3px 6px 3px 0;width:"+(w||150)+"px";return x};
