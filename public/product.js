@@ -29,11 +29,11 @@ const pool=()=>{const i=P.v.filter(v=>v.q>0);return i.includes(cur())?i:P.v};
 const optsNow=()=>{const vs=pool();return (P.opts||[]).filter(o=>new Set(vs.map(v=>(v.a||{})[o])).size>1)};
 function choose(o,val){const c=cur(),op=optsNow(),cands=pool().filter(v=>(v.a||{})[o]===val);
   cands.sort((x,y)=>op.filter(k=>(y.a||{})[k]===(c.a||{})[k]).length-op.filter(k=>(x.a||{})[k]===(c.a||{})[k]).length);sel=cands[0].c}
-const sch=(P,v)=>/schneider/i.test(P.brand||"")&&/^[A-Z0-9]{6,}$/i.test(v.s||"")?["https://download.schneider-electric.com/files?p_Doc_Ref="+encodeURIComponent(v.s)+"_IOP-Default-SE&p_File_Type=rendition_1500_jpg"]:[];
+const sch=(P,v)=>/schneider/i.test(P.brand||"")&&/^[A-Z0-9]{6,}$/i.test(v.s||"")?["_Image","","_IOP-def_WD20"].map(x=>"https://download.se.com/files?p_Doc_Ref="+encodeURIComponent(v.s)+x+"&p_File_Type=rendition_1500_jpg&default_image=DefaultProductImage.png"):[];
 function imgs(v){const fn=s=>String(s).replace(/[^\p{L}\p{N}._-]/gu,"_");
   return [...new Set([...[v.s,v.c].filter(Boolean).map(fn).map(n=>LOCAL[n]).filter(Boolean).map(f=>"/img/"+encodeURIComponent(f)),v.i,P.image,...sch(P,v)].filter(Boolean))]}
 function load(box,srcs,alt){(function t(k){if(k>=srcs.length)return;const i=document.createElement("img");i.alt=alt;i.style.opacity=0;
-  i.onload=()=>{box.querySelector("svg")?.remove();i.style.opacity=1};i.onerror=()=>{i.remove();t(k+1)};i.src=srcs[k];box.append(i)})(0)}
+  i.onload=()=>{if(/download\.se\.com/.test(i.src)&&i.naturalWidth<=201){i.onerror();return}box.querySelector("svg")?.remove();i.style.opacity=1};i.onerror=()=>{i.remove();t(k+1)};i.src=srcs[k];box.append(i)})(0)}
 const PLUG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>';
 function specRows(v){const rows=[],seen=new Set();
   const add=(k,x)=>{if(!x)return;const key=k.toLowerCase();if(seen.has(key))return;seen.add(key);rows.push([k,x])};

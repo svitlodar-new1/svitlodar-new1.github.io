@@ -235,12 +235,12 @@ function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1600)}
 function save(){try{localStorage.setItem("cart2",JSON.stringify(cart));localStorage.setItem("favs",JSON.stringify([...favs]))}catch{}
   const n=Object.values(cart).reduce((a,b)=>a+b,0);$("cc").textContent=n||"";$("cc").dataset.n=n;$("fc").textContent=favs.size||""}
-const sch=(p,v)=>/schneider/i.test(p.brand||"")&&/^[A-Z0-9]{6,}$/i.test(v.s||"")?["https://download.schneider-electric.com/files?p_Doc_Ref="+encodeURIComponent(v.s)+"_IOP-Default-SE&p_File_Type=rendition_1500_jpg"]:[];
+const sch=(p,v)=>/schneider/i.test(p.brand||"")&&/^[A-Z0-9]{6,}$/i.test(v.s||"")?["_Image","","_IOP-def_WD20"].map(x=>"https://download.se.com/files?p_Doc_Ref="+encodeURIComponent(v.s)+x+"&p_File_Type=rendition_1500_jpg&default_image=DefaultProductImage.png"):[];
 function photo(p,v,box,fallbackIcon){
   const fn=s=>String(s).replace(/[^\p{L}\p{N}._-]/gu,"_");
   const srcs=[...new Set([...[v.s,v.c].filter(Boolean).map(fn).map(n=>LOCAL[n]).filter(Boolean).map(f=>"/img/"+encodeURIComponent(f)),v.i,p.image,...sch(p,v)].filter(Boolean))];   // спершу власне фото з папки img (за артикулом або кодом 1С), потім зовнішнє посилання
   (function t(k){if(k>=srcs.length)return;const i=document.createElement("img");i.alt=p.name||"";i.loading="lazy";i.style.opacity=0;
-    i.onload=()=>{box.querySelector("svg")?.remove();i.style.opacity=1};i.onerror=()=>{i.remove();t(k+1)};i.src=srcs[k];box.append(i)})(0)}
+    i.onload=()=>{if(/download\.se\.com/.test(i.src)&&i.naturalWidth<=201){i.onerror();return}box.querySelector("svg")?.remove();i.style.opacity=1};i.onerror=()=>{i.remove();t(k+1)};i.src=srcs[k];box.append(i)})(0)}
 function index(){byCode={};items.forEach(p=>{p._all=p.v||[];p._o=p.opts||[];p._all.forEach(v=>{byCode[v.c]={p,v}})});applyStock()}
 function applyStock(){const all=$("ord").checked;items.forEach(p=>{
   p.v=all?p._all:p._all.filter(v=>v.q>0);
