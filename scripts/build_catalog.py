@@ -16,7 +16,7 @@ CYR2LAT = str.maketrans('ВСВсв', 'BCBcb')
 BREAKER = re.compile(r'авт|диф|\b[1-4]\s?P\b|^[1-4]\s?пол', re.I)
 COLORS = r'(біл\w*|чорн\w*|сір\w*|антрацит\w*|графіт\w*|сталь|алюміній|червон\w*|жовт\w*|син\w*|зелен\w*|коричнев\w*|беж\w*|срібл\w*|золот\w*|крем\w*|бронз\w*|шампан\w*|перлин\w*|помаранч\w*|прозор\w*|мідь|слонов\w+ кістк\w*)'
 OPTS = ['Струм', 'Характеристика', 'Відключаюча здатність', 'Струм витоку', 'Потужність', 'Напруга', 'Жили', 'Переріз',
-        'Діаметр', 'Розмір', 'Довжина', 'Кількість постів', 'Колір', 'Виробник', 'Оплата', 'Версія']
+        'Діаметр', 'Розмір', 'Довжина', 'Кількість постів', 'Колір', 'Виробник', 'Версія']
 
 def num(x): return str(x).replace('.', ',')
 RULES = [  # (атрибут, regex, форматер, лише для автоматів)
@@ -198,7 +198,7 @@ def sb_img(x):
     for u in (x.get('previewURL'), x.get('originalURL')):
         if u and str(u).startswith('http'): return u
     return ''
-# «Ф2» у назві 1С означає товар, який продається лише за готівку
+# «Ф2» у назві 1С: у назві й виробнику її не показуємо; якщо є така сама позиція без Ф2, береться більша ціна (див. postprocess.py)
 CASH_RX = re.compile(r'(?<![A-Za-zА-Яа-яІіЇїЄє0-9])[ФфFf]\s?2(?![A-Za-zА-Яа-яІіЇїЄє0-9])')
 sb_used = set()
 rows, used = [], set()
@@ -325,13 +325,11 @@ ASF_DESC = 'Серія Schneider Electric Asfora: простий і витонч
 products, details = [], {}
 def emit(group, key):
     first = group[0]
-    if any(g.get('cash') for g in group) and not all(g.get('cash') for g in group):   # у картці є і готівкові, і звичайні варіанти: це окремий вибір
-        for g in group: g['attrs']['Оплата'] = 'Тільки готівка' if g.get('cash') else 'Звичайна'
     varying = [o for o in OPTS if len({g['attrs'].get(o) for g in group}) > 1]
     img = next((g['a']['image'] for g in group if g['a'] and g['a']['image']), '') or next((g['img'] for g in group if g.get('img')), '')
     desc = ''
     vs = []
-    for g in sorted(group, key=lambda g: [float(re.sub(r'[^\d,]', '', g['attrs'].get(o, '0')).replace(',', '.') or 0) if o not in ('Колір', 'Характеристика', 'Виробник', 'Оплата', 'Версія') else 0 for o in varying] + [g['attrs'].get('Колір', ''), g['attrs'].get('Характеристика', '')]):
+    for g in sorted(group, key=lambda g: [float(re.sub(r'[^\d,]', '', g['attrs'].get(o, '0')).replace(',', '.') or 0) if o not in ('Колір', 'Характеристика', 'Виробник', 'Версія') else 0 for o in varying] + [g['attrs'].get('Колір', ''), g['attrs'].get('Характеристика', '')]):
         v = {'c': g['c'], 's': g['s'], 'p': g['p'], 'q': g['q'], 'l': g['l'], 'a': {o: g['attrs'].get(o, 'Не вказано') for o in varying}}
         if g.get('cash'): v['cash'] = 1
         gi = (g['a'] and g['a']['image']) or g.get('img')

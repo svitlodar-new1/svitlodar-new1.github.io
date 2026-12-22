@@ -105,7 +105,7 @@ function draw(){
     if(vals.every(x=>/^\d/.test(x)))vals.sort((a,b)=>parseFloat(a.replace(",","."))-parseFloat(b.replace(",","."))||a.localeCompare(b,"uk"));
     const w=el("label","opt",o),s=document.createElement("select");vals.forEach(x=>{const op=el("option",null,cap(x));op.value=x;s.append(op)});
     s.value=(v.a||{})[o]||vals[0];s.onchange=()=>{choose(o,s.value);qty=1;draw()};w.append(s);r.append(w)});
-  r.append(el("div","price",money(v.p)));if(v.cash){const ct=el("div",null,"💵 Тільки готівка");ct.style.cssText="display:inline-block;margin:4px 0 8px;padding:3px 10px;border-radius:99px;background:#fff4d6;color:#8a5a00;font-size:13px;font-weight:700";r.append(ct)}
+  r.append(el("div","price",money(v.p)));
   const tot={};Object.entries(v.l||{}).forEach(([k,n])=>{if(n>0){const nm=ST[k]||k;tot[nm]=(tot[nm]||0)+n}});const where=Object.values(tot).reduce((a,n)=>a+n,0);
   const sk=el("div","stk",v.q===null||v.q===undefined?"Під замовлення":v.q>0?"В наявності"+(where?" · "+where+" шт":""):"Немає в наявності");
   sk.style.color=v.q>0?"var(--ok)":v.q===0?"var(--no)":"var(--mut)";r.append(sk);

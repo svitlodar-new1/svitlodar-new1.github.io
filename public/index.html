@@ -43,7 +43,7 @@ button{cursor:pointer;transition:.15s}button:hover{border-color:var(--ac)}
 .box h3{margin:0;padding:14px 10px 8px;font-size:16px;font-weight:800}
 .gp{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none;padding:12px 10px;font-weight:700;text-align:left}
 .gp:hover{color:var(--ac)}.gp small{color:var(--mut);font-weight:500}.gp.on{color:var(--ac)}
-.cashtag{display:inline-block;margin:3px 0;padding:2px 8px;border-radius:99px;background:#fff4d6;color:#8a5a00;font-size:12px;font-weight:700}.leaf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.leaf:empty{display:none}.leaf button{border-radius:99px;background:var(--soft);padding:7px 13px;font-size:13px;border:1px solid transparent;cursor:pointer;color:inherit;font:inherit;font-size:13px}.leaf button small{opacity:.6;margin-left:5px}.leaf button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.subs{display:none}.sub{padding:4px 0 8px 10px;display:none}.sub.on{display:block}
+.leaf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.leaf:empty{display:none}.leaf button{border-radius:99px;background:var(--soft);padding:7px 13px;font-size:13px;border:1px solid transparent;cursor:pointer;color:inherit;font:inherit;font-size:13px}.leaf button small{opacity:.6;margin-left:5px}.leaf button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.subs{display:none}.sub{padding:4px 0 8px 10px;display:none}.sub.on{display:block}
 .sub button{display:flex;width:100%;justify-content:space-between;border:0;background:none;padding:7px 10px;border-radius:8px;color:var(--mut);font-weight:500;text-align:left}
 .sub button:hover,.sub button.on{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)}
 .nw{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer}.nw:hover{background:var(--soft)}
@@ -235,7 +235,7 @@ function card(p){
   if(v.s)b.append(el("div","st","Арт. "+v.s));
   const tot={};Object.entries(v.l||{}).forEach(([k,n])=>{if(n>0){const nm=ST[k]||k;tot[nm]=(tot[nm]||0)+n}});const where=Object.values(tot).reduce((a,n)=>a+n,0);
   const f=el("div","ft"),l=el("div");
-  l.append(el("div","pr",money(v.p)));if(v.cash)l.append(el("div","cashtag","💵 Тільки готівка"));
+  l.append(el("div","pr",money(v.p)));
   const sx=el("div","stock",v.q===null||v.q===undefined?"Під замовлення":v.q>0?"В наявності"+(where?" · "+where+" шт":""):"Немає в наявності");
   sx.style.color=v.q>0?"var(--ok)":v.q===0?"var(--no)":"var(--mut)";l.append(sx);f.append(l);
   if(v.q!==0){const a=el("button","cb p");a.innerHTML=CART;a.title="У кошик";a.onclick=()=>{cart[v.c]=(cart[v.c]||0)+1;save();toast("Додано в кошик")};f.append(a)}
@@ -305,21 +305,16 @@ const OPS=new Set(["039","050","063","066","067","068","073","091","092","093","
 function normPhone(t){let d=String(t).replace(/\D/g,"");if(d.startsWith("380"))d=d.slice(2);else if(d.startsWith("80")&&d.length===11)d=d.slice(1);
   else if(d.length===9)d="0"+d;return d.length===10&&OPS.has(d.slice(0,3))?"+38"+d:null}
 function lines(){return Object.entries(cart).map(([k,q])=>{const e=byCode[k];if(!e)return null;
-  const a=Object.values(e.v.a||{}).map(cap).join(", ");return{code:k,name:e.p.name+(a?" ("+a+")":""),price:e.v.p||0,qty:q,...(e.v.cash?{cash:1}:{})}}).filter(Boolean)}
+  const a=Object.values(e.v.a||{}).map(cap).join(", ");return{code:k,name:e.p.name+(a?" ("+a+")":""),price:e.v.p||0,qty:q}}).filter(Boolean)}
 function drawCart(){
   const L=lines(),box=$("lines");box.textContent="";
-  L.forEach(x=>{const r=el("div","ln");r.append(el("span",null,x.name+(x.cash?" 💵 тільки готівка":"")));
+  L.forEach(x=>{const r=el("div","ln");r.append(el("span",null,x.name));
     const m=el("button",null,"−"),p=el("button",null,"+"),n=el("span",null,x.qty);
     m.onclick=()=>{cart[x.code]--;if(cart[x.code]<=0)delete cart[x.code];save();drawCart()};
     p.onclick=()=>{cart[x.code]++;save();drawCart()};
     r.append(m,n,p,el("span",null,money(x.price*x.qty)));box.append(r)});
   if(!L.length)box.append(el("div","msg","Кошик порожній"));
-  $("tot").textContent=money(L.reduce((a,x)=>a+x.price*x.qty,0));try{payFilter(L.some(x=>x.cash))}catch{}}
-function payFilter(cashOnly){const s=$("o_pay");if(!s||s._co===cashOnly)return;s._co=cashOnly;const keep=s.value;s.textContent="";
-  (cashOnly?[PAY.find(x=>/^Готівкою/.test(x))||PAY[0]]:PAY).filter(Boolean).forEach(x=>{const o=el("option",null,x);o.value=x;s.append(o)});
-  if(!cashOnly&&PAY.includes(keep))s.value=keep;
-  let n=$("cashnote");if(!n){n=el("div","m");n.id="cashnote";n.style.cssText="color:#8a5a00;font-size:13px;margin-top:4px";$("payL").after(n)}
-  n.textContent=cashOnly?"У кошику є товар «Тільки готівка»: оплата готівкою при отриманні або в магазині.":""}
+  $("tot").textContent=money(L.reduce((a,x)=>a+x.price*x.qty,0))}
 const CITIES="Київ,Харків,Одеса,Дніпро,Запоріжжя,Львів,Кривий Ріг,Миколаїв,Вінниця,Херсон,Полтава,Чернігів,Черкаси,Житомир,Суми,Хмельницький,Чернівці,Рівне,Івано-Франківськ,Кропивницький,Тернопіль,Луцьк,Ужгород,Ковель,Нововолинськ,Володимир,Камінь-Каширський,Любомль,Горохів,Рожище,Ківерці,Маневичі,Ратне,Шацьк,Турійськ,Локачі,Торчин,Цумань,Любешів,Біла Церква,Кременчук,Кам’янське,Бровари,Ірпінь,Буча,Вишневе,Бориспіль,Фастів,Обухів,Вишгород,Березань,Яготин,Переяслав,Славутич,Умань,Золотоноша,Сміла,Канів,Корсунь-Шевченківський,Мукачево,Хуст,Берегове,Виноградів,Тячів,Рахів,Коломия,Калуш,Долина,Косів,Надвірна,Яремче,Болехів,Снятин,Тлумач,Богородчани,Дрогобич,Борислав,Трускавець,Стрий,Самбір,Червоноград,Яворів,Золочів,Броди,Жовква,Кам’янка-Бузька,Сокаль,Радехів,Новояворівськ,Мостиська,Городок,Кременець,Чортків,Бережани,Борщів,Бучач,Заліщики,Збараж,Теребовля,Підгайці,Дубно,Острог,Здолбунів,Сарни,Костопіль,Радивилів,Березне,Вараш,Дубровиця,Корець,Хотин,Новодністровськ,Вижниця,Сторожинець,Кіцмань,Кам’янець-Подільський,Старокостянтинів,Шепетівка,Нетішин,Славута,Красилів,Ізяслав,Волочиськ,Деражня,Летичів,Бердичів,Новоград-Волинський,Звягель,Коростень,Малин,Коростишів,Овруч,Радомишль,Жмеринка,Козятин,Гайсин,Могилів-Подільський,Хмільник,Ладижин,Тульчин,Немирів,Калинівка,Бар,Ніжин,Прилуки,Бахмач,Мена,Корюківка,Новгород-Сіверський,Конотоп,Шостка,Глухів,Охтирка,Лебедин,Ромни,Тростянець,Путивль,Лубни,Миргород,Гадяч,Пирятин,Горішні Плавні,Хорол,Нікополь,Павлоград,Жовті Води,Новомосковськ,Синельникове,Марганець,Покров,Вільногірськ,Кам’янське,Олександрія,Знам’янка,Світловодськ,Гайворон,Помічна,Первомайськ,Вознесенськ,Южноукраїнськ,Новий Буг,Баштанка,Очаків,Чорноморськ,Южне,Подільськ,Ізмаїл,Білгород-Дністровський,Болград,Рені,Балта,Роздільна,Березівка,Лозова,Куп’янськ,Ізюм,Чугуїв,Балаклія,Богодухів,Люботин,Мерефа,Дергачі,Енергодар,Бердичів,Скадовськ,Нова Каховка,Генічеськ".split(",");
 $("cities").append(...[...new Set(CITIES)].sort((a,b)=>a.localeCompare(b,"uk")).map(c=>{const o=document.createElement("option");o.value=c;return o}));
 const DM=SHOP.delivery||["Самовивіз з магазину (Луцьк, Київський майдан 3)","Нова пошта: у відділення","Нова пошта: кур’єр за адресою","Укрпошта"];

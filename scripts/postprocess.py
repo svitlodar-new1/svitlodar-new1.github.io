@@ -105,6 +105,24 @@ def _merge_variants(vs):
     m['c2'] = c2
     return m
 
+def _merge_f2(p, details, stat):
+    """Позиція з «Ф2» і така сама без «Ф2» (ті самі ознаки) — одна позиція; ціна береться більша, залишки складаються.
+    Позиція лише з «Ф2» (без пари) лишається з ціною з таблиці."""
+    by = collections.defaultdict(list)
+    for v in p['v']:
+        by[tuple(sorted((k, x) for k, x in (v.get('a') or {}).items() if k != 'Версія'))].append(v)
+    out = []
+    for vs in by.values():
+        cash = [v for v in vs if v.get('cash')]; norm_ = [v for v in vs if not v.get('cash')]
+        if cash and len(norm_) == 1:
+            m = _merge_variants(norm_ + cash)
+            m['p'] = max(v.get('p') or 0 for v in norm_ + cash)
+            out.append(m); stat['f2'] += len(cash)
+        else:
+            out.extend(vs)
+    for v in out: v.pop('cash', None)
+    p['v'] = out; p['opts'] = _opts(p)
+
 def _dedupe_inside(p, details, stat):
     """однакові артикул і ознаки (крім «Версія») та майже однакова ціна — це той самий товар, записаний двічі"""
     groups = collections.OrderedDict()
@@ -135,6 +153,7 @@ def _dedupe_inside(p, details, stat):
 
 def merge_products(products, details, redirects):
     stat = collections.Counter()
+    for p in products: _merge_f2(p, details, stat)
     for p in products: _dedupe_inside(p, details, stat)
     # однакова нормалізована назва + бренд + розділ -> одна картка (напр. Asfora: білий/крем та метал)
     groups = collections.defaultdict(list)
@@ -152,7 +171,7 @@ def merge_products(products, details, redirects):
             if not dm.get('d') and do.get('d'): dm['d'] = do['d']
             if not main.get('desc') and o.get('desc'): main['desc'] = o['desc']
             if not main.get('image') and o.get('image'): main['image'] = o['image']
-        _dedupe_inside(main, details, stat)
+        _merge_f2(main, details, stat); _dedupe_inside(main, details, stat)
     # однаковий артикул у різних картках з майже однаковою назвою
     by = collections.defaultdict(list)
     for p in products:
@@ -173,7 +192,7 @@ def merge_products(products, details, redirects):
             main['v'].extend(o['v']); drop.add(o['id']); redirects[o['u']] = main['u']; stat['products'] += 1
             do = details.get(o['id'], {}); dm = details.setdefault(main['id'], {})
             dm.setdefault('vs', {}).update({c: x for c, x in (do.get('vs') or {}).items() if c not in dm['vs']})
-        _dedupe_inside(main, details, stat)
+        _merge_f2(main, details, stat); _dedupe_inside(main, details, stat)
     products[:] = [p for p in products if p['id'] not in drop]
     for i in drop: details.pop(i, None)
     return stat
@@ -207,7 +226,7 @@ def run(products, details):
     json.dump(red, open(rp, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     w = drop_wrong_descriptions(products, details)
     print(f'Прибрано чужих описів: {w}')
-    print(f'Підрозділи: за старим сайтом {d}, за схожістю назв {g}; об\'єднано карток {st["products"]}, зайвих варіантів {st["variants"]}')
+    print(f'Підрозділи: за старим сайтом {d}, за схожістю назв {g}; об\'єднано карток {st["products"]}, зайвих варіантів {st["variants"]}, пар з Ф2 об\'єднано {st["f2"]}')
     return st
 
 if __name__ == '__main__':
