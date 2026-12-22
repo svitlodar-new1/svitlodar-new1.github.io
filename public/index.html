@@ -139,6 +139,25 @@ button,.ib,.gp,.pg button{-webkit-tap-highlight-color:transparent}
 .ferr{color:var(--no);font-size:12.5px;font-weight:600;margin-top:5px;line-height:1.35}
 #dlg [aria-invalid=true]{border-color:var(--no)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--no) 18%,transparent)}
 #dlg .rq{color:var(--no)}.chk{display:flex!important;gap:10px;align-items:flex-start;margin-top:16px!important;font-weight:500!important;font-size:13px!important;color:var(--ink)!important;cursor:pointer}.chk input{width:22px!important;height:22px;min-height:22px!important;flex:none;margin:0;accent-color:var(--ac)}.chk a{color:var(--ac);font-weight:700}
+
+/* гармонізація: єдині поля, вибір доставки сіткою, панель сортування */
+#dlg select,.bar select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%2378808c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;cursor:pointer}
+#dlg input,#dlg select,#dlg textarea{font-weight:500;padding:11px 14px}
+#dlg input::placeholder,#dlg textarea::placeholder{color:var(--mut);font-weight:400}
+#dlg .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 4px}
+#dlg .seg button{min-height:50px;border-radius:12px;text-align:center;font-weight:600;font-size:14px;line-height:1.25;padding:8px 10px;display:flex;align-items:center;justify-content:center;transition:border-color .15s,background-color .15s,box-shadow .15s}
+#dlg .seg button:not(.on):not(:disabled):hover{border-color:var(--ac);background:var(--soft)}
+#dlg .seg button.on{box-shadow:0 4px 14px rgba(255,106,0,.28)}
+#dlg label{margin-top:12px}
+#dlg .nm3 label,#dlg .cs>label:first-child{margin-top:0}
+.cq{margin:10px 0 6px}
+.bar{gap:10px;align-items:center}
+.bar select,.bar button{min-height:42px;padding:0 16px;font-weight:600;font-size:14px}
+.bar select{padding-right:38px}
+.bar button.dn{width:42px;padding:0}
+.cnt{font-size:13px}
+.cs h4{margin-bottom:14px}
+@media (max-width:620px){#dlg .seg button{font-size:13px;padding:8px 6px;min-height:48px}#dlg input::placeholder{font-size:15px}}
 </style>
 </head>
 <body>
