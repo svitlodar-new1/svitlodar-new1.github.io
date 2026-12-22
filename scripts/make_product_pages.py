@@ -8,7 +8,7 @@ PUB = os.path.join(BASE, 'public')
 site = (sys.argv[1] if len(sys.argv) > 1 else None)
 if not site:
     m = re.search(r'<loc>(https?://[^/<]+)', open(os.path.join(PUB, 'sitemap.xml'), encoding='utf-8').read())
-    site = m.group(1) if m else 'https://svitlodar-new1.web.app'
+    site = m.group(1) if m else 'https://svitlodar.com.ua'
 site = site.rstrip('/')
 P = json.load(open(os.path.join(BASE, 'products.json'), encoding='utf-8'))
 dp = os.path.join(BASE, 'details.json')

@@ -3,7 +3,7 @@
 Щоб змінити текст: відредагуйте його тут і виконайте  python scripts/make_pages.py"""
 import os, re, html
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public')
-SITE = 'https://svitlodar-new1.web.app'
+SITE = 'https://svitlodar.com.ua'
 
 PAY = [
  ('h2', 'Готівкою при отриманні товару'),
