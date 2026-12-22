@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="uk">
-<head>
+<head><script>if(location.hostname==="www.svitlodar.com.ua")location.replace("https://svitlodar.com.ua"+location.pathname+location.search+location.hash)</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Світлодар: магазин електротоварів і світлотехніки в Луцьку</title>
@@ -125,7 +125,7 @@ a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#
 
 <dialog id="dlg"><h3>Ваш кошик</h3>
 <div id="lines"></div><div class="ln"><b style="flex:1">Разом</b><b id="tot"></b></div>
-<label>Ім’я<input id="o_name" autocomplete="name"></label>
+<label>Ім’я<input id="o_name" autocomplete="name"></label><input id="o_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 <label>Телефон<input id="o_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="19" placeholder="050 123 45 67"></label>
 <label>Спосіб доставки<select id="o_dm" style="width:100%"></select></label>
 <div id="dlv"><label>Місто<input id="o_city" list="cities" placeholder="Почніть вводити назву міста" autocomplete="off"></label><datalist id="cities"></datalist>
@@ -339,6 +339,10 @@ if(SHOP.tg)document.querySelectorAll('a[href^="https://t.me/"]').forEach(a=>a.hr
 $("cartBtn").onclick=()=>{$("res").textContent="";drawCart();$("dlg").showModal();npLoad()};
 $("cx").onclick=()=>$("dlg").close();
 $("send").onclick=async()=>{
+  if($("o_hp").value){$("res").textContent="Дякуємо! Замовлення прийнято.";return}   // приманка для ботів
+  try{const h=JSON.parse(localStorage.getItem("ordlog")||"[]").filter(t=>Date.now()-t<36e5);
+    if(h.length&&Date.now()-h[h.length-1]<2e4){$("res").textContent="Зачекайте кілька секунд і спробуйте ще раз.";return}
+    if(h.length>=5){$("res").textContent="Забагато замовлень за годину. Зателефонуйте нам: 097 962 79 14.";return}}catch{}
   const L=lines(),name=$("o_name").value.trim(),phone=normPhone($("o_phone").value);
   if(!L.length){$("res").textContent="Додайте товари до кошика.";return}
   if(!name){$("res").textContent="Вкажіть ім’я.";return}
@@ -350,6 +354,7 @@ $("send").onclick=async()=>{
   try{
     const r=await fs.addDoc(fs.collection(db,"orders"),{name,phone,delivery,payment:$("o_pay").value,comment:$("o_com").value.trim(),
       items:L,total:L.reduce((a,x)=>a+x.price*x.qty,0),status:"new",createdAt:fs.serverTimestamp()});
+    try{const h=JSON.parse(localStorage.getItem("ordlog")||"[]").filter(t=>Date.now()-t<36e5);h.push(Date.now());localStorage.setItem("ordlog",JSON.stringify(h))}catch{}
     cart={};save();drawCart();
     try{const m=JSON.parse(localStorage.getItem("myorders")||"[]");m.unshift(r.id);localStorage.setItem("myorders",JSON.stringify(m.slice(0,20)))}catch{}
     if($("o_pay").value===ONLINE&&SHOP.onlinePay){$("res").textContent="Переходимо до оплати…";
