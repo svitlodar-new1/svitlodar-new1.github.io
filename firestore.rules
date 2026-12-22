@@ -17,6 +17,9 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1001;
       allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
     }
+    match /settings/{id} {
+      allow read, write: if admin();
+    }
     match /orders/{id} {
       allow create: if request.resource.data.keys().hasOnly(['name','phone','delivery','payment','comment','items','total','status','createdAt','num'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 200

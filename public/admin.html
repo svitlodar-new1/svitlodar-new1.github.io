@@ -25,7 +25,7 @@ dialog::backdrop{background:#0008}dialog label{display:block;font-size:12px;colo
 <div id="login"><h2>Світлодар: адмінка</h2><button class="p" id="in">Увійти через Google</button></div>
 <div id="app" hidden>
 <div class="bar"><b id="who"></b><button id="out">Вийти</button><span style="flex:1"></span>
-<button id="tp">Товари</button><button id="to">Замовлення</button></div>
+<button id="tp">Товари</button><button id="to">Замовлення</button><button id="tn">Нова пошта</button></div>
 <div id="msg" class="m"></div>
 <section id="sp"><div class="bar">
 <input id="q" type="search" placeholder="Пошук" style="flex:1">
@@ -34,6 +34,7 @@ dialog::backdrop{background:#0008}dialog label{display:block;font-size:12px;colo
 <button class="p" id="save">Зберегти каталог</button></div>
 <div id="pl"></div></section>
 <section id="so" hidden><div id="ol"></div></section>
+<section id="sn" hidden><div id="npbox"></div></section>
 </div></div>
 
 <dialog id="dlg"><h3 id="dt" style="margin:0"></h3>
@@ -54,8 +55,9 @@ const say=t=>$("msg").textContent=t;
 $("in").onclick=()=>au.signInWithPopup(auth,new au.GoogleAuthProvider());
 $("out").onclick=()=>au.signOut(auth);
 au.onAuthStateChanged(auth,u=>{$("login").hidden=!!u;$("app").hidden=!u;if(u){$("who").textContent=u.email;init()}});
-$("tp").onclick=()=>{$("sp").hidden=false;$("so").hidden=true};
-$("to").onclick=()=>{$("sp").hidden=true;$("so").hidden=false;orders()};
+$("tp").onclick=()=>{$("sp").hidden=false;$("so").hidden=true;$("sn").hidden=true};
+$("to").onclick=()=>{$("sp").hidden=true;$("so").hidden=false;$("sn").hidden=true;orders()};
+$("tn").onclick=()=>{$("sp").hidden=true;$("so").hidden=true;$("sn").hidden=false;npSettings()};
 
 async function init(){
   if(loaded)return;
@@ -121,6 +123,47 @@ $("save").onclick=async()=>{
     oldParts=chunks.length;say("Збережено ("+items.length+" позицій). Покупці бачать оновлений каталог.")
   }catch(e){say("Не вдалося зберегти: "+(e.code||e.message))}};
 
+
+// ---------- Нова пошта: створення накладних (сервер: Cloudflare Worker /api/np/*) ----------
+async function npCall(path,body){
+  const t=await auth.currentUser.getIdToken(),r=await fetch("/api/np/"+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch{}if(!r.ok||j.error)throw new Error(j.error||("Помилка "+r.status));return j}
+async function npGet(){try{const d=await fs.getDoc(fs.doc(db,"settings","np"));return d.exists()?d.data():null}catch{return null}}
+async function npSettings(){
+  const box=$("npbox");box.textContent="";const cur=await npGet();
+  box.append(el("h3",null,"Відправник Нової пошти"),el("div","m",cur?`Збережено: ${cur.contactName||""}, відділення: ${cur.warehouseName||""}`:"Ще не налаштовано. Натисніть «Завантажити дані з Нової пошти», оберіть контактну особу та відділення, з якого відправляєте."));
+  const city=el("input");city.value=(cur&&cur.city)||"Луцьк";city.placeholder="Місто відправлення";city.style.cssText="margin:8px 8px 8px 0";
+  const ph=el("input");ph.value=(cur&&cur.phone)||"0979627914";ph.placeholder="Телефон відправника";ph.style.cssText="margin:8px 8px 8px 0";
+  const ld=el("button","p","Завантажити дані з Нової пошти");const out=el("div");box.append(city,ph,ld,out);
+  ld.onclick=async()=>{out.textContent="Завантажуємо…";try{
+    const s=await npCall("setup",{city:city.value});out.textContent="";
+    if(!s.warehouses.length)throw new Error("У місті «"+city.value+"» не знайдено відділень.");
+    const sc=document.createElement("select"),sw=document.createElement("select");sc.style.cssText=sw.style.cssText="display:block;margin:8px 0;max-width:100%";
+    s.contacts.forEach((c,i)=>{const o=el("option",null,c.name+(c.phone?" · "+c.phone:""));o.value=i;sc.append(o)});
+    s.warehouses.forEach((w,i)=>{const o=el("option",null,w.name);o.value=i;sw.append(o)});
+    const sv=el("button","p","Зберегти");out.append(el("div","m","Контактна особа відправника"),sc,el("div","m","Відділення, з якого відправляєте"),sw,sv);
+    sv.onclick=async()=>{const c=s.contacts[sc.value]||{},w=s.warehouses[sw.value];
+      try{await fs.setDoc(fs.doc(db,"settings","np"),{counterparty:s.counterparty.ref,contact:c.ref||"",contactName:c.name||"",phone:ph.value.trim(),warehouse:w.ref,warehouseName:w.name,cityRef:w.cityRef,city:city.value.trim()});
+        say("Налаштування Нової пошти збережено.");npSettings()}catch(e){say("Не вдалося зберегти: "+(e.code||e.message))}}
+  }catch(e){out.textContent="Помилка: "+e.message}}}
+function npForm(o,ref,card,done){
+  const f=el("div");f.style.cssText="margin-top:10px;padding:10px;border:1px dashed var(--bd);border-radius:10px";
+  const p=String(o.name||"").trim().split(/\s+/),mk=(l,v,w)=>{const x=el("input");x.value=v||"";x.placeholder=l;x.title=l;x.style.cssText="margin:3px 6px 3px 0;width:"+(w||150)+"px";return x};
+  const ln=mk("Прізвище",p[0]),fn=mk("Ім’я",p[1]),mn=mk("По батькові",p[2]),ph=mk("Телефон",o.phone),wt=mk("Вага, кг",1,90),vl=mk("Об’єм, м³",0.004,90),st=mk("Місць",1,70);
+  const cod=document.createElement("input");cod.type="checkbox";cod.checked=/накладений/i.test(o.payment||"");const cs=mk("Сума накладеного платежу",o.total,150);
+  const lab=el("label",null," Накладений платіж");lab.prepend(cod);lab.style.marginRight="8px";
+  const go=el("button","p","Створити накладну"),m=el("div","m");
+  f.append(el("div","m","Одержувач, вага й об’єм посилки"),ln,fn,mn,ph,el("br"),wt,vl,st,lab,cs,el("br"),go,m);
+  go.onclick=async()=>{go.disabled=true;m.textContent="Створюємо накладну…";
+    try{const sender=await npGet();if(!sender)throw new Error("Спершу налаштуйте відправника: вкладка «Нова пошта».");
+      const r=await npCall("ttn",{order:{delivery:o.delivery,phone:o.phone,total:o.total,payment:o.payment},sender,recipient:{last:ln.value,first:fn.value,middle:mn.value,phone:ph.value},
+        params:{weight:wt.value.replace(",","."),volume:vl.value.replace(",","."),seats:st.value,cod:cod.checked,codSum:cs.value,cost:o.total,payer:"Recipient"}});
+      await fs.updateDoc(ref,{ttn:r.ttn,ttnAt:Date.now(),status:o.status==="new"||o.status==="processed"?"shipped":o.status});
+      m.textContent="Готово: ТТН "+r.ttn;done(r.ttn)}
+    catch(e){m.textContent="Помилка: "+e.message;go.disabled=false}};
+  card.append(f)}
+function ttnLine(c,n){const l=el("div");l.append("ТТН Нової пошти: ");const a=el("a",null,n);a.href="https://novaposhta.ua/tracking/?cargo_number="+n;a.target="_blank";a.rel="noopener";l.append(a);return l}
+
 async function orders(){
   const box=$("ol");box.textContent="Завантаження…";
   try{const s=await fs.getDocs(fs.query(fs.collection(db,"orders"),fs.orderBy("createdAt","desc"),fs.limit(100)));
@@ -132,6 +175,9 @@ async function orders(){
       (o.items||[]).forEach(x=>c.append(el("div",null,`${x.name} × ${x.qty} = ${x.price*x.qty} грн`)));
       c.append(el("b",null,"Разом: "+o.total+" грн"));
       const s2=document.createElement("select");[["new","Нове"],["processed","В роботі"],["shipped","Відправлено"],["done","Виконано"],["cancelled","Скасовано"]].forEach(([v,l])=>{const x=el("option",null,l);x.value=v;s2.append(x)});
-      s2.value=o.status;s2.onchange=()=>fs.updateDoc(d.ref,{status:s2.value});s2.style.marginLeft="10px";c.append(s2);box.append(c)})}
+      s2.value=o.status;s2.onchange=()=>fs.updateDoc(d.ref,{status:s2.value});s2.style.marginLeft="10px";c.append(s2);
+      if(o.ttn)c.append(ttnLine(c,o.ttn));
+      else if(/^Нова пошта: у відділення/.test(o.delivery||"")){const nb=el("button",null,"Створити накладну Нової пошти");nb.style.marginLeft="10px";nb.onclick=()=>{nb.remove();npForm(o,d.ref,c,n=>{const x=ttnLine(c,n);c.append(x)})};c.append(nb)}
+      box.append(c)})}
   catch(e){box.textContent="Немає доступу до замовлень."}}
 </script></body></html>
