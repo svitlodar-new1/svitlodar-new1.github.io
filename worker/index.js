@@ -66,10 +66,35 @@ async function resolveRecipient(env, f, delivery) {
   if (hint) { const h = list.filter((a) => `${a.Area} ${a.Region}`.toLowerCase().split(/[\s,.]+/).some((w) => w.length > 3 && hint.includes(w.slice(0, 5)))); if (h.length) list = h; }
   if (!list.length) throw new Error(`Не знайшла населений пункт «${cityRaw}» у Нової пошти.`);
   const num = (addr.match(/(?:№|N|No)\s*(\d+)/i) || addr.match(/^\D*?(\d+)/) || [])[1];
+  const wantPost = /поштомат/i.test(method) || /^поштомат/i.test(addr);
+  const norm = (s) => String(s).replace(/[\s"«»“”]+/g, " ").trim().toLowerCase();
+  const isPost = (x) => /поштомат/i.test(x.Description || "") || x.TypeOfWarehouse === "f9316480-5f2d-425d-bc2c-ac7cd29decf0";
+  const streetTokens = norm(addr.split(": ").slice(1).join(": ") || addr).split(/[\s,.]+/).filter((t) => t.length > 2);
   for (const a of list.slice(0, 3)) {
-    const ws = (await np(env, f, "Address", "getWarehouses", {SettlementRef: a.Ref, Limit: "500", Language: "UA"})).data || [];
-    const norm = (s) => String(s).replace(/\s+/g, " ").trim().toLowerCase();
-    const w = ws.find((x) => norm(x.Description) === norm(addr)) || (num && ws.find((x) => String(x.Number) === num && norm(addr).includes(norm(x.Description).slice(0, 12)))) || (num && ws.filter((x) => String(x.Number) === num).length === 1 ? ws.find((x) => String(x.Number) === num) : null);
+    let ws = [];
+    // спершу вузький пошук за номером, потім посторінково (великі міста мають понад 500 точок)
+    if (num) ws = (await np(env, f, "Address", "getWarehouses", {SettlementRef: a.Ref, FindByString: num, Limit: "200", Language: "UA"})).data || [];
+    const pool = (arr) => arr.filter((x) => isPost(x) === wantPost);
+    const pick = (arr) => {
+      const p = pool(arr);
+      const exact = p.find((x) => norm(x.Description) === norm(addr)) || arr.find((x) => norm(x.Description) === norm(addr));
+      if (exact) return exact;
+      const byNum = num ? p.filter((x) => String(x.Number) === num) : [];
+      if (byNum.length === 1) return byNum[0];
+      if (byNum.length > 1) { // однаковий номер у різних точках: обираємо за вулицею
+        const sc = byNum.map((x) => [streetTokens.filter((t) => norm(x.Description + " " + (x.ShortAddress || "")).includes(t)).length, x]).sort((m, n) => n[0] - m[0]);
+        if (sc[0][0] > 0 && (!sc[1] || sc[0][0] > sc[1][0])) return sc[0][1];
+      }
+      return null;
+    };
+    let w = pick(ws);
+    if (!w) {
+      for (let page = 1; page <= 6 && !w; page++) {
+        const chunk = (await np(env, f, "Address", "getWarehouses", {SettlementRef: a.Ref, Limit: "500", Page: String(page), Language: "UA"})).data || [];
+        if (!chunk.length) break;
+        w = pick(chunk);
+      }
+    }
     if (w) return {cityRef: w.CityRef, warehouseRef: w.Ref, warehouse: w.Description, city: w.CityDescription};
   }
   throw new Error(`Не знайшла відділення «${addr}» у місті «${cityRaw}». Перевірте адресу в замовленні.`);

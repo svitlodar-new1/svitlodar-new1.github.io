@@ -136,6 +136,9 @@ button,.ib,.gp,.pg button{-webkit-tap-highlight-color:transparent}
 @media (hover:none){.c:hover{transform:none;box-shadow:var(--sh)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media (max-width:620px){.ib{width:44px;height:44px}.hd .w{gap:8px}.logo span{font-size:19px}.logo img{width:40px;height:40px}}
+.ferr{color:var(--no);font-size:12.5px;font-weight:600;margin-top:5px;line-height:1.35}
+#dlg [aria-invalid=true]{border-color:var(--no)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--no) 18%,transparent)}
+#dlg .rq{color:var(--no)}.chk{display:flex!important;gap:10px;align-items:flex-start;margin-top:16px!important;font-weight:500!important;font-size:13px!important;color:var(--ink)!important;cursor:pointer}.chk input{width:22px!important;height:22px;min-height:22px!important;flex:none;margin:0;accent-color:var(--ac)}.chk a{color:var(--ac);font-weight:700}
 </style>
 </head>
 <body>
@@ -179,7 +182,7 @@ button,.ib,.gp,.pg button{-webkit-tap-highlight-color:transparent}
 <section class="cs"><h4><i>4</i>Оплата</h4><label id="payL">Спосіб оплати<select id="o_pay" style="width:100%"></select></label>
 <label>Коментар<textarea id="o_com" rows="2"></textarea></label>
 </section>
-<div class="st" style="margin-top:10px">Оформлюючи замовлення, ви погоджуєтесь з <a href="/privacy" target="_blank">Політикою конфіденційності</a> та <a href="/dostavka" target="_blank">умовами доставки</a>.</div>
+<label class="chk"><input type="checkbox" id="o_ok"><span>Я погоджуюсь з <a href="/privacy" target="_blank" rel="noopener">Політикою конфіденційності</a> та <a href="/dostavka" target="_blank" rel="noopener">умовами доставки</a> <b class="rq">*</b></span></label>
 <div id="res" class="st" role="alert" style="margin-top:10px"></div>
 </div>
 <div id="okv" hidden></div></div>
@@ -402,7 +405,7 @@ async function npUi(){
   WH.list=list;drawWh()}
 const WH={list:[],lim:60};
 function whParse(t){const i=t.indexOf(": ");let h=i>0?t.slice(0,i):t;const a=i>0?t.slice(i+2):"";h=h.replace(/^Поштомат\s*["«“]?\s*Нова\s+Пошта\s*["»”]?\s*/i,"Поштомат ");return[h,a]}
-function pickWh(t){const w=$("o_wh");w.textContent="";if(t){const o=el("option",null,t);o.value=t;w.append(o);w.value=t}$("whSel").textContent=t?"Обрано: "+t:"";drawWh()}
+function pickWh(t){ferr($("whL"),"");const w=$("o_wh");w.textContent="";if(t){const o=el("option",null,t);o.value=t;w.append(o);w.value=t}$("whSel").textContent=t?"Обрано: "+t:"";drawWh()}
 function drawWh(){
   const q=$("whQ").value.trim().toLowerCase(),box=$("whList"),f=WH.list.filter(t=>!q||t.toLowerCase().includes(q));box.textContent="";
   f.slice(0,WH.lim).forEach(t=>{const[h,a]=whParse(t),b=el("button","wi"+(t===$("o_wh").value?" on":""));b.type="button";b.append(el("b",null,h),el("span",null,a));b.onclick=()=>pickWh(t);box.append(b)});
@@ -415,7 +418,7 @@ function showCities(){NPSEL=null;if(!NPI||!NPI.length){npUi();return}
   if(q.length<2&&ar===""){dd.style.display="none";npUi();return}
   let res;if(q.length<2)res=pool.slice(0,1500);else{const st=[],inc=[];for(const x of pool){const i=x.s.indexOf(q);if(i===0)st.push(x);else if(i>0)inc.push(x)}res=[...st,...inc].slice(0,ar===""?12:60)}
   dd.style.display=res.length?"block":"none";
-  res.forEach(x=>{const b=el("button",null,x.l);b.type="button";b.onpointerdown=e=>{e.preventDefault();NPSEL=x;$("o_city").value=x.l;dd.style.display="none";npUi()};dd.append(b)});npUi()}
+  res.forEach(x=>{const b=el("button",null,x.l);b.type="button";b.onpointerdown=e=>{e.preventDefault();ferr($("o_city"),"");NPSEL=x;$("o_city").value=x.l;dd.style.display="none";npUi()};dd.append(b)});npUi()}
 $("o_city").addEventListener("input",showCities);$("o_city").addEventListener("focus",()=>{if($("o_area").value!==""&&!$("o_city").value)showCities()});
 $("o_area").onchange=()=>{npNote("");$("o_city").value="";NPSEL=null;showCities();$("o_city").focus()};
 $("o_city").addEventListener("blur",()=>setTimeout(()=>{dd.style.display="none"},150));
@@ -427,7 +430,41 @@ function showOk(n,id){
   const ck=el("div","ck");ck.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const bt=el("div","bt"),a=el("a","p","Стежити за статусом");a.href="/order?id="+id;const c=el("button",null,"Продовжити покупки");c.onclick=()=>$("dlg").close();bt.append(a,c);
   v.append(ck,el("h3",null,"Дякуємо! Замовлення №"+n),el("p",null,"Ми зателефонуємо вам найближчим часом для підтвердження. Статус замовлення можна переглянути в будь-який момент: посилання збережене в розділі «Мої замовлення»."),bt)}
-function openCart(){$("ckf").hidden=false;$("dfoot").hidden=false;$("okv").hidden=true;$("dlgT").textContent="Оформлення замовлення";$("res").textContent="";drawCart();$("dlg").showModal();npLoad()}
+function openCart(){document.querySelectorAll("#dlg .ferr").forEach(e=>e.remove());$("ckf").hidden=false;$("dfoot").hidden=false;$("okv").hidden=true;$("dlgT").textContent="Оформлення замовлення";$("res").textContent="";drawCart();$("dlg").showModal();npLoad()}
+// ---- перевірка форми замовлення: без заповнених обов’язкових полів замовлення не відправляється ----
+function ferr(node,msg){
+  const host=node.closest("label")||node;let e=host.querySelector(":scope>.ferr");
+  if(msg){if(!e){e=el("div","ferr");e.setAttribute("role","alert");host.append(e)}e.textContent=msg;node.setAttribute("aria-invalid","true")}
+  else{if(e)e.remove();node.removeAttribute("aria-invalid")}}
+const NAMERX=/^[A-Za-zА-Яа-яІіЇїЄєҐґ’'ʼ`-]{2,40}$/;
+function validate(){
+  document.querySelectorAll("#dlg .ferr").forEach(e=>e.remove());document.querySelectorAll("#dlg [aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));
+  const bad=[],add=(n,m)=>{ferr(n,m);bad.push(n)};
+  const L=lines(),ln=$("o_ln").value.trim().replace(/\s+/g," "),fn=$("o_fn").value.trim().replace(/\s+/g," "),mn=$("o_mn").value.trim().replace(/\s+/g," "),phone=normPhone($("o_phone").value);
+  if(!L.length)add($("lines"),"Кошик порожній: додайте товари.");
+  else{const prob=[];L.forEach(x=>{const e=byCode[x.code];if(!x.price)prob.push("«"+e.p.name+"»: ціну уточнюйте за телефоном 097 962 79 14, приберіть цю позицію з кошика");else if(e.v.q===0)prob.push("«"+e.p.name+"» немає в наявності");else if(e.v.q>0&&x.qty>e.v.q)prob.push("«"+e.p.name+"»: доступно лише "+e.v.q+" шт")});
+    if(prob.length)add($("lines"),prob.join(". ")+".")}
+  if(!ln)add($("o_ln"),"Вкажіть прізвище");else if(!NAMERX.test(ln))add($("o_ln"),"Прізвище: лише літери, від 2 символів");
+  if(!fn)add($("o_fn"),"Вкажіть ім’я");else if(!NAMERX.test(fn))add($("o_fn"),"Ім’я: лише літери, від 2 символів");
+  if(mn&&!NAMERX.test(mn))add($("o_mn"),"По батькові: лише літери або залиште порожнім");
+  if(!$("o_phone").value.trim())add($("o_phone"),"Вкажіть номер телефону");else if(!phone)add($("o_phone"),"Потрібен український мобільний номер, наприклад 050 123 45 67");
+  const pick=isPickup(),city=$("o_city").value.trim(),npc=$("whL").style.display==="block"&&!pick;let addr=npc?$("o_wh").value:$("o_addr").value.trim();
+  if(!pick){
+    const np=npWh(),listed=!!(NPI&&NPI.length);
+    if(!city)add($("o_city"),np&&listed?"Оберіть населений пункт зі списку":"Вкажіть місто, селище або село");
+    else if(np&&listed&&!NPI.some(x=>x.l===city))add($("o_city"),"Оберіть населений пункт зі списку підказок (почніть вводити назву)");
+    else if(np&&npc&&!addr)add($("whL"),"Оберіть "+(npPost()?"поштомат":"відділення")+" зі списку");
+    else if(!npc){
+      if(!addr)add($("o_addr"),np?"Вкажіть номер відділення або поштомату":"Вкажіть адресу доставки");
+      else if(addr.length<5||!/[A-Za-zА-Яа-яІіЇїЄє]/.test(addr))add($("o_addr"),"Адреса надто коротка: вкажіть вулицю та номер будинку");
+      else if(!np&&!/\d/.test(addr))add($("o_addr"),"Вкажіть номер будинку");}}
+  if($("o_pay").value&&/накладений/i.test($("o_pay").value)&&!(/нова пошта|укрпошта/i.test($("o_dm").value)))add($("o_pay"),"Накладений платіж доступний лише при відправленні Новою поштою або Укрпоштою");
+  if(!$("o_ok").checked)add($("o_ok"),"Потрібна ваша згода з умовами");
+  const delivery=[$("o_dm").value,pick?"":city,pick?"":addr].filter(Boolean).join(" | ");
+  return {ok:!bad.length,first:bad[0],L,name:[ln,fn,mn].filter(Boolean).join(" "),phone,delivery}}
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#dlg"))ferr(e.target,"")});
+document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#dlg"))ferr(e.target,"")});
+["o_ln","o_fn","o_phone","o_city","o_addr"].forEach(id=>{const l=$(id).closest("label");l.insertBefore(el("b","rq"," *"),$(id))});
 $("cartBtn").onclick=openCart;
 $("cx").onclick=()=>$("dlg").close();
 $("send").onclick=async()=>{
@@ -435,16 +472,10 @@ $("send").onclick=async()=>{
   try{const h=JSON.parse(localStorage.getItem("ordlog")||"[]").filter(t=>Date.now()-t<36e5);
     if(h.length&&Date.now()-h[h.length-1]<2e4){$("res").textContent="Зачекайте кілька секунд і спробуйте ще раз.";return}
     if(h.length>=5){$("res").textContent="Забагато замовлень за годину. Зателефонуйте нам: 097 962 79 14.";return}}catch{}
-  const L=lines(),ln=$("o_ln").value.trim().replace(/\s+/g," "),fn=$("o_fn").value.trim().replace(/\s+/g," "),mn=$("o_mn").value.trim().replace(/\s+/g," "),phone=normPhone($("o_phone").value);
-  const okN=t=>/^[A-Za-zА-Яа-яІіЇїЄєҐґ’'ʼ`-]{2,40}$/.test(t),name=[ln,fn,mn].filter(Boolean).join(" ");
-  if(!L.length){$("res").textContent="Додайте товари до кошика.";return}
-  if(!okN(ln)){$("res").textContent="Вкажіть прізвище (літерами, без цифр).";return}
-  if(!okN(fn)){$("res").textContent="Вкажіть ім’я (літерами, без цифр).";return}
-  if(mn&&!okN(mn)){$("res").textContent="По батькові вкажіть літерами або залиште поле порожнім.";return}
-  if(!phone){$("res").textContent="Вкажіть український мобільний номер: 050, 063, 066, 067, 068, 073, 091–099… (наприклад, 050 123 45 67).";return}
-  const city=$("o_city").value.trim(),npc=$("whL").style.display==="block"&&!isPickup(),addr=npc?$("o_wh").value:$("o_addr").value.trim();
-  if(!isPickup()&&(!city||!addr)){$("res").textContent="Вкажіть місто та відділення або адресу доставки.";return}
-  const delivery=[$("o_dm").value,isPickup()?"":city,isPickup()?"":addr].filter(Boolean).join(" | ");
+  const V=validate();
+  if(!V.ok){$("res").textContent="Заповніть, будь ласка, підсвічені поля.";$("res").style.color="var(--no)";if(V.first){V.first.scrollIntoView({block:"center",behavior:"smooth"});try{V.first.focus({preventScroll:true})}catch{}}return}
+  $("res").style.color="";
+  const {L,name,phone,delivery}=V;
   $("send").disabled=true;$("res").textContent="Відправляємо…";
   try{
     const od={name,phone,delivery,payment:$("o_pay").value,comment:$("o_com").value.trim(),

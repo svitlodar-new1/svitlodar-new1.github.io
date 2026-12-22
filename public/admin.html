@@ -183,7 +183,15 @@ function npForm(o,ref,card,done){
   const lab=el("label",null," Накладений платіж");lab.prepend(cod);lab.style.marginRight="8px";
   const go=el("button","p","Створити накладну"),m=el("div","m");
   f.append(el("div","m","Одержувач, вага й об’єм посилки"),ln,fn,mn,ph,el("br"),wt,vl,st,lab,cs,el("br"),go,m);
-  go.onclick=async()=>{go.disabled=true;m.textContent="Створюємо накладну…";
+  const chk=()=>{const bad=[],nm=/^[A-Za-zА-Яа-яІіЇїЄєҐґ’'ʼ`-]{2,40}$/,num=x=>Number(String(x.value).replace(",","."));
+    [ln,fn,mn,ph,wt,vl,st,cs].forEach(x=>x.style.borderColor="");
+    if(!nm.test(ln.value.trim()))bad.push([ln,"прізвище"]);if(!nm.test(fn.value.trim()))bad.push([fn,"ім’я"]);if(mn.value.trim()&&!nm.test(mn.value.trim()))bad.push([mn,"по батькові"]);
+    const d=ph.value.replace(/\D/g,"");if(!/^(380\d{9}|0\d{9})$/.test(d))bad.push([ph,"телефон (10 цифр, напр. 0501234567)"]);
+    if(!(num(wt)>0&&num(wt)<=1000))bad.push([wt,"вага"]);if(!(num(vl)>0&&num(vl)<=100))bad.push([vl,"об’єм"]);if(!(Number.isInteger(num(st))&&num(st)>=1&&num(st)<=50))bad.push([st,"кількість місць"]);
+    if(cod.checked&&!(num(cs)>0))bad.push([cs,"сума накладеного платежу"]);
+    bad.forEach(([x])=>x.style.borderColor="#d64545");return bad};
+  go.onclick=async()=>{const bad=chk();if(bad.length){m.textContent="Перевірте поля: "+bad.map(b=>b[1]).join(", ");bad[0][0].focus();return}
+    go.disabled=true;m.textContent="Створюємо накладну…";
     try{const sender=await npGet();if(!sender)throw new Error("Спершу налаштуйте відправника: вкладка «Нова пошта».");
       const r=await npCall("ttn",{order:{delivery:o.delivery,phone:o.phone,total:o.total,payment:o.payment},sender,recipient:{last:ln.value,first:fn.value,middle:mn.value,phone:ph.value},
         params:{weight:wt.value.replace(",","."),volume:vl.value.replace(",","."),seats:st.value,cod:cod.checked,codSum:cs.value,cost:o.total,payer:"Recipient"}});
