@@ -95,7 +95,7 @@ footer .lg{display:flex;gap:12px;align-items:center;color:#fff;font-weight:800;f
 .fab{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .fab>button{width:56px;height:56px;border-radius:50%;padding:0;background:linear-gradient(135deg,var(--ac2),var(--ac));border:0;color:#fff;box-shadow:0 8px 24px #0006;display:grid;place-items:center}.fab>button svg{width:26px;height:26px}
 .fm{display:none;flex-direction:column;gap:8px;align-items:flex-end}.fab.on .fm{display:flex}.fm a{padding:10px 16px;border-radius:99px;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 18px #0005}
-a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}#whL{display:none}#cityDD{position:absolute;left:0;right:0;top:100%;z-index:20;display:none;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--sh);max-height:260px;overflow:auto}#cityDD button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--bd);padding:10px 12px;font-size:14px}#cityDD button:hover{background:var(--soft)}
+a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}.npst{font-size:13px;color:var(--mut,#6b7280);background:var(--soft);border-radius:10px;padding:9px 12px;margin:0 0 10px}.npst.err{color:var(--no);background:#fdecec}.npst button{border:0;background:none;color:var(--ac);font-weight:700;padding:0;cursor:pointer;text-decoration:underline}.cq{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}.cq button{border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;min-height:32px;cursor:pointer}.cq button:hover{border-color:var(--ac);color:var(--ac)}#whL{display:none}#cityDD{position:absolute;left:0;right:0;top:100%;z-index:20;display:none;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--sh);max-height:260px;overflow:auto}#cityDD button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--bd);padding:10px 12px;font-size:14px}#cityDD button:hover{background:var(--soft)}
 .sg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 18px 50px -12px #0006;max-height:min(70vh,520px);overflow:auto;padding:6px}
 .sg[hidden]{display:none}.sgi{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;min-height:56px}.sgi.on,.sgi:hover{background:color-mix(in srgb,var(--ac) 11%,transparent)}
 .sgt{width:48px;height:48px;border-radius:8px;background:#fff;flex:none;position:relative;display:grid;place-items:center;overflow:hidden;color:var(--ac)}.sgt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.sgt svg{width:22px;height:22px;opacity:.4}
@@ -175,7 +175,7 @@ button,.ib,.gp,.pg button{-webkit-tap-highlight-color:transparent}
 <label>Телефон<input id="o_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="19" placeholder="050 123 45 67"></label>
 </section>
 <section class="cs"><h4><i>3</i>Доставка</h4><div class="dmh">Спосіб отримання</div><div id="dmb" class="seg"></div><label style="display:none"><select id="o_dm" style="width:100%"></select></label>
-<div id="dlv"><label id="areaL" hidden>Область<select id="o_area" style="width:100%"></select></label><label>Місто, селище або село<input id="o_city" list="cities" placeholder="Оберіть область і населений пункт зі списку або почніть вводити назву" autocomplete="off"></label><datalist id="cities"></datalist>
+<div id="dlv"><label id="areaL" hidden>Область<select id="o_area" style="width:100%"></select></label><label>Місто, селище або село<input id="o_city" placeholder="Почніть вводити назву міста, селища або села" autocomplete="off" role="combobox" aria-autocomplete="list"></label><datalist id="cities"></datalist>
 <label id="addrL">№ відділення або адреса<input id="o_addr" placeholder="Напр.: відділення №12 або вул. Лесі Українки 5, кв. 3"></label>
 <div id="whL"><div class="dmh" id="whT">Оберіть відділення</div><div id="whTabs" class="seg"></div><input id="whQ" type="search" placeholder="Пошук за номером або вулицею" autocomplete="off"><div id="whList" class="wl"></div><div id="whSel" class="wsel"></div><select id="o_wh" hidden></select></div></div>
 </section>
@@ -378,9 +378,32 @@ let NPI=null,NPSEL=null,NPAREAS=0,NPMSG="";const NPW={};
 const npWh=()=>/нова пошта/i.test($("o_dm").value)&&/відділен|поштомат/i.test($("o_dm").value);
 function npNote(t){let n=$("npnote");if(!n){n=el("div");n.id="npnote";n.style.cssText="font-size:13px;color:var(--ac);margin:-4px 0 8px";$("whL").before(n)}n.textContent=t}
 const npPost=()=>/поштомат/i.test($("o_dm").value),isPost=t=>/^поштомат/i.test(t);
-async function npLoad(){if(NPI!==null)return;NPI=[];
-  try{const r=await fetch("/np/idx.json");if(!r.ok)return;NPI=(await r.json()).map(([l,a,k])=>({l,a,k,s:l.toLowerCase()}));if(NPI.length)$("o_city").removeAttribute("list");
-    try{const ar=await (await fetch("/np/areas.json")).json();const sa=$("o_area");sa.textContent="";const o0=el("option",null,"— оберіть область —");o0.value="";sa.append(o0);ar.forEach((n,i)=>{const o=el("option",null,n+" область");o.value=i;sa.append(o)});NPAREAS=ar.length}catch{}}catch{}}
+let NPP=null;
+function npStatus(kind){let n=$("npst");if(!n){n=el("div");n.id="npst";$("areaL").before(n)}
+  n.textContent="";n.className="npst"+(kind?" "+kind:"");n.hidden=!kind;
+  if(kind==="load")n.textContent="Завантажуємо список населених пунктів Нової пошти…";
+  if(kind==="err"){n.append("Не вдалося завантажити список міст і відділень. Перевірте інтернет і спробуйте ще раз. ");const b=el("button",null,"Спробувати ще раз");b.type="button";b.onclick=()=>npLoad(true);n.append(b)}}
+function npChips(){let c=$("cityQ");if(!c){c=el("div");c.id="cityQ";c.className="cq";$("o_city").closest("label").after(c)}
+  c.textContent="";if(!NPI||!NPI.length)return;
+  ["Луцьк","Київ","Львів","Рівне","Ковель","Володимир","Нововолинськ","Ківерці","Дніпро","Харків","Одеса"].forEach(n=>{const x=NPI.find(y=>y.l===n)||NPI.find(y=>y.l.startsWith(n+" ("));if(!x)return;
+    const b=el("button",null,n);b.type="button";b.onclick=()=>{ferr($("o_city"),"");NPSEL=x;$("o_city").value=x.l;dd.style.display="none";npUi()};c.append(b)})}
+function npLoad(force){
+  if(NPI&&NPI.length&&!force)return Promise.resolve();
+  if(NPP&&!force)return NPP;
+  const p=NPP=(async()=>{
+    npStatus("load");
+    for(let i=0;i<3;i++){
+      try{
+        const o=i?{cache:"reload"}:{},[r,ra]=await Promise.all([fetch("/np/idx.json",o),fetch("/np/areas.json",o).catch(()=>null)]);
+        if(!r.ok)throw 0;
+        const d=await r.json();if(!Array.isArray(d)||!d.length)throw 0;
+        NPI=d.map(([l,a,k])=>({l,a,k,s:l.toLowerCase()}));
+        try{const ar=await ra.json();const sa=$("o_area");sa.textContent="";const o0=el("option",null,"— оберіть область —");o0.value="";sa.append(o0);ar.forEach((n,i)=>{const o=el("option",null,n+" область");o.value=i;sa.append(o)});NPAREAS=ar.length}catch{}
+        npStatus("");npChips();npUi();return}
+      catch{await new Promise(s=>setTimeout(s,600*(i+1)))}}
+    NPI=null;npStatus("err")})();
+  p.finally(()=>{if(NPP===p)NPP=null});return p}
+if("requestIdleCallback"in window)requestIdleCallback(()=>npLoad(),{timeout:4000});else setTimeout(npLoad,2500);
 async function npUi(){
   $("areaL").hidden=!(NPAREAS&&npWh());
   const v=$("o_city").value.trim(),c=NPSEL&&NPSEL.l===v?NPSEL:(NPI||[]).find(x=>x.l===v),on=!!(c&&!isPickup()&&npWh());
@@ -451,7 +474,8 @@ function validate(){
   const pick=isPickup(),city=$("o_city").value.trim(),npc=$("whL").style.display==="block"&&!pick;let addr=npc?$("o_wh").value:$("o_addr").value.trim();
   if(!pick){
     const np=npWh(),listed=!!(NPI&&NPI.length);
-    if(!city)add($("o_city"),np&&listed?"Оберіть населений пункт зі списку":"Вкажіть місто, селище або село");
+    if(np&&!listed)add($("o_city"),"Список населених пунктів ще не завантажився. Натисніть «Спробувати ще раз» або оберіть іншу доставку");
+    else if(!city)add($("o_city"),np?"Оберіть населений пункт зі списку":"Вкажіть місто, селище або село");
     else if(np&&listed&&!NPI.some(x=>x.l===city))add($("o_city"),"Оберіть населений пункт зі списку підказок (почніть вводити назву)");
     else if(np&&npc&&!addr)add($("whL"),"Оберіть "+(npPost()?"поштомат":"відділення")+" зі списку");
     else if(!npc){
