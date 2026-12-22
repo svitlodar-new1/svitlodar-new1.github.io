@@ -61,6 +61,7 @@ for ref, s in sorted(sett.items(), key=lambda kv: -len(kv[1]['w'])):   # вел�
     a = aidx[s['a'] or 'Інше']
     idx.append([label(s), a, ref]); per[a][ref] = sorted(s['w'], key=lambda t: (len(t.split(':')[0]), t))
 json.dump(idx, open(os.path.join(out, 'idx.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+json.dump(areas, open(os.path.join(out, 'areas.json'), 'w', encoding='utf-8'), ensure_ascii=False)   # назви областей за номерами з idx.json
 for a, d in per.items(): json.dump(d, open(os.path.join(out, f'{a}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 old = os.path.join(BASE, 'public', 'np.json')
 if os.path.exists(old): os.remove(old)
