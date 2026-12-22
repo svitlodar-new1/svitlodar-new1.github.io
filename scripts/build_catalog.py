@@ -222,6 +222,12 @@ for code, x in sb_code.items():
     rows.append({'c': code, 's': str(x.get('vendorCode') or '').strip(), 'p': round(float(x.get('price') or 0), 2), 'l': {}, 'q': None,
                  'src': str(x['name']).strip(), 'a': None, 'img': sb_img(x), 'sbonly': True, 'bc': x.get('barcode') or '', 'un': x.get('units') or ''}); extra += 1
 if SB: print(f'Зі старого сайту додано товарів, яких не було у вигрузках: {extra}')
+# за вказівкою власника: у каталозі лише те, що є у вигрузках залишків 1С (навіть з нульовим залишком); решту видаляємо.
+# Щоб знову показувати товари «під замовлення» зі старого сайту та каталогу Asfora — поставте ONLY_IN_EXPORTS = False
+ONLY_IN_EXPORTS = True
+if ONLY_IN_EXPORTS:
+    _n = len(rows); rows = [r for r in rows if r['q'] is not None]
+    print(f'Видалено позицій, яких немає у вигрузках залишків: {_n - len(rows)}')
 
 CAB_NOISE = re.compile(r"\b(?:силов\w*|провід|провод|установ\w*\.?|з.єдн\.?|соед\.?|шнур|гнучк\w*|гибк\w*|негорюч\w*\.?|димоневиділяюч\w*)(?=\W|$)", re.I)
 CAB_PROD = re.compile(r"(?<![\w])(ЕЛІТКАБЕЛЬ|ЗЗКМ|ЗЗЦМ|ЮКК|ІнтерЕлектро|Ф2|ПК|Elkond)(?![\w])", re.I)
