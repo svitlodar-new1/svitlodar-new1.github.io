@@ -325,8 +325,9 @@ function markDm(){$("dmb").querySelectorAll("button").forEach(b=>b.classList.tog
 const isPickup=()=>/самовивіз/i.test($("o_dm").value);
 $("dlv").hidden=isPickup();
 // Нова пошта: усі населені пункти України (файли public/np створює scripts/np_sync.py)
-let NPI=null,NPSEL=null,NPAREAS=0;const NPW={};
+let NPI=null,NPSEL=null,NPAREAS=0,NPMSG="";const NPW={};
 const npWh=()=>/нова пошта/i.test($("o_dm").value)&&/відділен|поштомат/i.test($("o_dm").value);
+function npNote(t){let n=$("npnote");if(!n){n=el("div");n.id="npnote";n.style.cssText="font-size:13px;color:var(--ac);margin:-4px 0 8px";$("whL").before(n)}n.textContent=t}
 const npPost=()=>/поштомат/i.test($("o_dm").value),isPost=t=>/^поштомат/i.test(t);
 async function npLoad(){if(NPI!==null)return;NPI=[];
   try{const r=await fetch("/np/idx.json");if(!r.ok)return;NPI=(await r.json()).map(([l,a,k])=>({l,a,k,s:l.toLowerCase()}));if(NPI.length)$("o_city").removeAttribute("list");
@@ -338,6 +339,11 @@ async function npUi(){
   if(!NPW[c.a])NPW[c.a]=await fetch("/np/"+c.a+".json").then(r=>r.json()).catch(()=>({}));
   if($("o_city").value.trim()!==v)return;
   const post=npPost(),list=(NPW[c.a][c.k]||[]).filter(t=>isPost(t)===post);
+  const allw=NPW[c.a][c.k]||[];
+  if(!list.length&&allw.length){ // обраного типу тут немає, а інший є — перемикаємо автоматично
+    const nx=DM.find(x=>/нова пошта/i.test(x)&&(post?/відділен/i:/поштомат/i).test(x));
+    if(nx){$("o_dm").value=nx;markDm();NPMSG=("У населеному пункті «"+c.l+"» немає "+(post?"поштоматів":"відділень")+" Нової пошти, тому показано "+(post?"відділення":"поштомати")+".");return npUi()}}
+  npNote(NPMSG);NPMSG="";
   $("whL").firstChild.textContent=post?"Поштомат Нової пошти":"Відділення Нової пошти";
   if(!list.length){$("addrL").style.display="";$("whL").style.display="none";$("o_addr").placeholder=(NPW[c.a][c.k]||[]).length?(post?"Тут немає поштоматів: оберіть «у відділення» або вкажіть адресу":"Тут немає відділень: оберіть «у поштомат» або вкажіть адресу"):"";return}
   $("addrL").style.display="none";$("whL").style.display="block";
@@ -351,7 +357,7 @@ function showCities(){NPSEL=null;if(!NPI||!NPI.length){npUi();return}
   dd.style.display=res.length?"block":"none";
   res.forEach(x=>{const b=el("button",null,x.l);b.type="button";b.onpointerdown=e=>{e.preventDefault();NPSEL=x;$("o_city").value=x.l;dd.style.display="none";npUi()};dd.append(b)});npUi()}
 $("o_city").addEventListener("input",showCities);$("o_city").addEventListener("focus",()=>{if($("o_area").value!==""&&!$("o_city").value)showCities()});
-$("o_area").onchange=()=>{$("o_city").value="";NPSEL=null;showCities();$("o_city").focus()};
+$("o_area").onchange=()=>{npNote("");$("o_city").value="";NPSEL=null;showCities();$("o_city").focus()};
 $("o_city").addEventListener("blur",()=>setTimeout(()=>{dd.style.display="none"},150));
 $("o_dm").onchange=()=>{$("dlv").hidden=isPickup();npUi();markDm()};
 const PAY=[...(SHOP.payments||[])];const ONLINE="Оплата карткою онлайн (LiqPay: Visa, Mastercard, Apple Pay, Google Pay)";if(SHOP.onlinePay)PAY.unshift(ONLINE);
