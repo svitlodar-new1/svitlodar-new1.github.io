@@ -158,6 +158,7 @@ button,.ib,.gp,.pg button{-webkit-tap-highlight-color:transparent}
 .cnt{font-size:13px}
 .cs h4{margin-bottom:14px}
 @media (max-width:620px){#dlg .seg button{font-size:13px;padding:8px 6px;min-height:48px}#dlg input::placeholder{font-size:15px}}
+#dlg #dmb button:first-child{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -385,7 +386,7 @@ function drawCart(){
   $("tot").textContent=money(L.reduce((a,x)=>a+x.price*x.qty,0))}
 const CITIES="Київ,Харків,Одеса,Дніпро,Запоріжжя,Львів,Кривий Ріг,Миколаїв,Вінниця,Херсон,Полтава,Чернігів,Черкаси,Житомир,Суми,Хмельницький,Чернівці,Рівне,Івано-Франківськ,Кропивницький,Тернопіль,Луцьк,Ужгород,Ковель,Нововолинськ,Володимир,Камінь-Каширський,Любомль,Горохів,Рожище,Ківерці,Маневичі,Ратне,Шацьк,Турійськ,Локачі,Торчин,Цумань,Любешів,Біла Церква,Кременчук,Кам’янське,Бровари,Ірпінь,Буча,Вишневе,Бориспіль,Фастів,Обухів,Вишгород,Березань,Яготин,Переяслав,Славутич,Умань,Золотоноша,Сміла,Канів,Корсунь-Шевченківський,Мукачево,Хуст,Берегове,Виноградів,Тячів,Рахів,Коломия,Калуш,Долина,Косів,Надвірна,Яремче,Болехів,Снятин,Тлумач,Богородчани,Дрогобич,Борислав,Трускавець,Стрий,Самбір,Червоноград,Яворів,Золочів,Броди,Жовква,Кам’янка-Бузька,Сокаль,Радехів,Новояворівськ,Мостиська,Городок,Кременець,Чортків,Бережани,Борщів,Бучач,Заліщики,Збараж,Теребовля,Підгайці,Дубно,Острог,Здолбунів,Сарни,Костопіль,Радивилів,Березне,Вараш,Дубровиця,Корець,Хотин,Новодністровськ,Вижниця,Сторожинець,Кіцмань,Кам’янець-Подільський,Старокостянтинів,Шепетівка,Нетішин,Славута,Красилів,Ізяслав,Волочиськ,Деражня,Летичів,Бердичів,Новоград-Волинський,Звягель,Коростень,Малин,Коростишів,Овруч,Радомишль,Жмеринка,Козятин,Гайсин,Могилів-Подільський,Хмільник,Ладижин,Тульчин,Немирів,Калинівка,Бар,Ніжин,Прилуки,Бахмач,Мена,Корюківка,Новгород-Сіверський,Конотоп,Шостка,Глухів,Охтирка,Лебедин,Ромни,Тростянець,Путивль,Лубни,Миргород,Гадяч,Пирятин,Горішні Плавні,Хорол,Нікополь,Павлоград,Жовті Води,Новомосковськ,Синельникове,Марганець,Покров,Вільногірськ,Кам’янське,Олександрія,Знам’янка,Світловодськ,Гайворон,Помічна,Первомайськ,Вознесенськ,Южноукраїнськ,Новий Буг,Баштанка,Очаків,Чорноморськ,Южне,Подільськ,Ізмаїл,Білгород-Дністровський,Болград,Рені,Балта,Роздільна,Березівка,Лозова,Куп’янськ,Ізюм,Чугуїв,Балаклія,Богодухів,Люботин,Мерефа,Дергачі,Енергодар,Бердичів,Скадовськ,Нова Каховка,Генічеськ".split(",");
 $("cities").append(...[...new Set(CITIES)].sort((a,b)=>a.localeCompare(b,"uk")).map(c=>{const o=document.createElement("option");o.value=c;return o}));
-const DM=SHOP.delivery||["Самовивіз з магазину (Луцьк, Київський майдан 3)","Нова пошта: у відділення","Нова пошта: кур’єр за адресою","Укрпошта"];
+const DM=SHOP.delivery||["Самовивіз з магазину (Луцьк, Київський майдан 3)","Нова пошта: у відділення","Нова пошта: у поштомат"];
 DM.forEach((x,i)=>{const o=el("option",null,x);o.value=x;$("o_dm").append(o)});
 const DMS={"Самовивіз":"Самовивіз з магазину"};
 DM.forEach(x=>{const b=el("button",null,x.replace(/\s*\(.*\)\s*$/,""));b.type="button";b.dataset.v=x;b.onclick=()=>{$("o_dm").value=x;$("o_dm").onchange();markDm()};$("dmb").append(b)});
@@ -416,7 +417,7 @@ function npLoad(force){
         const o=i?{cache:"reload"}:{},[r,ra]=await Promise.all([fetch("/np/idx.json",o),fetch("/np/areas.json",o).catch(()=>null)]);
         if(!r.ok)throw 0;
         const d=await r.json();if(!Array.isArray(d)||!d.length)throw 0;
-        NPI=d.map(([l,a,k])=>({l,a,k,s:l.toLowerCase()}));
+        NPI=d.map(([l,a,k])=>({l,a,k,s:l.toLowerCase(),n:l.split(" (")[0].toLowerCase()}));
         try{const ar=await ra.json();const sa=$("o_area");sa.textContent="";const o0=el("option",null,"— оберіть область —");o0.value="";sa.append(o0);ar.forEach((n,i)=>{const o=el("option",null,n+" область");o.value=i;sa.append(o)});NPAREAS=ar.length}catch{}
         npStatus("");npChips();npUi();return}
       catch{await new Promise(s=>setTimeout(s,600*(i+1)))}}
@@ -458,7 +459,7 @@ const dd=el("div");dd.id="cityDD";$("o_city").parentElement.style.position="rela
 function showCities(){NPSEL=null;if(!NPI||!NPI.length){npUi();return}
   const q=$("o_city").value.trim().toLowerCase(),ar=$("o_area").value,pool=ar===""?NPI:NPI.filter(x=>x.a===+ar);dd.textContent="";
   if(q.length<2&&ar===""){dd.style.display="none";npUi();return}
-  let res;if(q.length<2)res=pool.slice(0,1500);else{const st=[],inc=[];for(const x of pool){const i=x.s.indexOf(q);if(i===0)st.push(x);else if(i>0)inc.push(x)}res=[...st,...inc].slice(0,ar===""?12:60)}
+  let res;if(q.length<2)res=pool.slice(0,1500);else{const st=[],inc=[],sf=[];for(const x of pool){const i=x.n.indexOf(q);if(i===0)st.push(x);else if(i>0)inc.push(x);else if(x.s.includes(q))sf.push(x)}res=[...st,...inc,...sf].slice(0,ar===""?12:60)}
   dd.style.display=res.length?"block":"none";
   res.forEach(x=>{const b=el("button",null,x.l);b.type="button";b.onpointerdown=e=>{e.preventDefault();ferr($("o_city"),"");NPSEL=x;$("o_city").value=x.l;dd.style.display="none";npUi()};dd.append(b)});npUi()}
 $("o_city").addEventListener("input",showCities);$("o_city").addEventListener("focus",()=>{if($("o_area").value!==""&&!$("o_city").value)showCities()});
@@ -501,7 +502,7 @@ function validate(){
       if(!addr)add($("o_addr"),np?"Вкажіть номер відділення або поштомату":"Вкажіть адресу доставки");
       else if(addr.length<5||!/[A-Za-zА-Яа-яІіЇїЄє]/.test(addr))add($("o_addr"),"Адреса надто коротка: вкажіть вулицю та номер будинку");
       else if(!np&&!/\d/.test(addr))add($("o_addr"),"Вкажіть номер будинку");}}
-  if($("o_pay").value&&/накладений/i.test($("o_pay").value)&&!(/нова пошта|укрпошта/i.test($("o_dm").value)))add($("o_pay"),"Накладений платіж доступний лише при відправленні Новою поштою або Укрпоштою");
+  if($("o_pay").value&&/накладений/i.test($("o_pay").value)&&!(/нова пошта/i.test($("o_dm").value)))add($("o_pay"),"Накладений платіж доступний лише при доставці Новою поштою");
   if(!$("o_ok").checked)add($("o_ok"),"Потрібна ваша згода з умовами");
   const delivery=[$("o_dm").value,pick?"":city,pick?"":addr].filter(Boolean).join(" | ");
   return {ok:!bad.length,first:bad[0],L,name:[ln,fn,mn].filter(Boolean).join(" "),phone,delivery}}
