@@ -24,10 +24,27 @@ asf = find('data', 'Asfora')
 sb = os.path.join(BASE, 'data', 'filter_світлодар.json')
 out = os.path.join(BASE, 'products.json')
 cmd = [sys.executable, os.path.join(BASE, 'scripts', 'build_catalog.py'), ao, le, asf, out] + ([sb] if os.path.exists(sb) else [])
+try: _old = json.load(open(out, encoding='utf-8'))
+except Exception: _old = []
 r = subprocess.run(cmd, capture_output=True, text=True)
 print(r.stdout.strip()); 
 if r.returncode: sys.exit('Помилка збирання каталогу:\n' + r.stderr[-1500:])
 new = json.load(open(out, encoding='utf-8'))
+# якщо в картки змінилась адреса (змінилась назва) — стара адреса перенаправляється на нову
+_mp = os.path.join(BASE, 'data', 'merged_slugs.json')
+_red = json.load(open(_mp, encoding='utf-8')) if os.path.exists(_mp) else {}
+_cur = {v['c'].strip(): p['u'] for p in new for v in p['v']}
+_live = {p['u'] for p in new}
+for p in _old:
+    for v in p['v']:
+        t = _cur.get(v['c'].strip())
+        if t and p['u'] not in _live and p['u'] != t: _red.setdefault(p['u'], t); break
+for k in list(_red):
+    t, n = _red[k], 0
+    while t in _red and n < 10: t = _red[t]; n += 1
+    if k in _live or t not in _live: _red.pop(k)
+    else: _red[k] = t
+json.dump(_red, open(_mp, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 # фото з 1С: якщо в public\\img лежить файл з іменем артикулу або коду 1С, використовуємо його замість зовнішніх посилань
 imgdir = os.path.join(BASE, 'public', 'img')
 fname = lambda x: re.sub(r'[^\w.-]', '_', str(x))
