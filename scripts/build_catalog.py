@@ -202,13 +202,16 @@ def sb_img(x):
 CASH_RX = re.compile(r'(?<![A-Za-zА-Яа-яІіЇїЄє0-9])[ФфFf]\s?2(?![A-Za-zА-Яа-яІіЇїЄє0-9])')
 sb_used = set()
 rows, used = [], set()
+NOPRICE = []
 for code, e in stock.items():
     sku = e['sku'].upper(); a = asf.get(sku)
     if a: used.add(sku)
     sb = sb_code.get(code) or (sb_sku.get(sbn(e['sku'])) if e['sku'] else None)
     if sb: sb_used.add(str(sb['internalId']).strip())
-    # ціна: як на старому сайті це ціна колонки «ЛЕ»; якщо її немає, то «АО»
-    price = e['prices'].get('ЛЕ') or e['prices'].get('АО') or (a and a['price'] and round(a['price'], 2)) or 0
+    # ціна: для кодів, що є в обох файлах, береться ціна «АО» (за рішенням власника); якщо її немає, то «ЛЕ»
+    price = e['prices'].get('АО') or e['prices'].get('ЛЕ') or (a and a['price'] and round(a['price'], 2)) or 0
+    if not price:   # позиції без ціни на сайт не потрапляють, доки в 1С не буде вказано ціну
+        NOPRICE.append((code, e['name'])); continue
     rows.append({'c': code, 's': e['sku'], 'p': price, 'l': e['q'], 'q': sum(e['q'].values()), 'src': re.sub(r'\s{2,}', ' ', CASH_RX.sub(' ', e['name'])).strip(' _'), 'a': a, 'img': sb_img(sb) if sb else '', 'bc': (sb or {}).get('barcode') or '', 'un': (sb or {}).get('units') or '', 'cash': bool(CASH_RX.search(e['name']))})
 for sku, a in asf.items():
     if sku in used: continue
@@ -359,6 +362,16 @@ for bk, keys in buckets.items():
         merged = [g for k in keys for g in groups.pop(k)]
         groups['merge|' + bk] = merged
 
+def version_labels(ms):
+    """Підписи для позицій з однаковими параметрами: артикул; якщо однаковий - чим відрізняються назви в 1С; інакше код 1С"""
+    skus = [(m['s'] or '').strip() for m in ms]
+    if all(skus) and len({x.upper() for x in skus}) == len(skus): return ['Арт. ' + x for x in skus]
+    tk = [re.findall(r'[\w.,/+*-]+', m['src']) for m in ms]
+    common = set.intersection(*[{t.lower().strip('.,') for t in x} for x in tk])
+    labs = [' '.join(t.strip('.,') for t in x if t.lower().strip('.,') not in common and t.strip('.,'))[:40] for x in tk]
+    if all(labs) and len({l.lower() for l in labs}) == len(labs): return labs
+    return ['Код ' + m['c'].strip() for m in ms]
+
 multi = single = 0
 for key, group in groups.items():
     if len(group) > 1 and group[0]['cat'] == 'Гірлянди':   # гірлянди: кожна окремою позицією
@@ -367,9 +380,11 @@ for key, group in groups.items():
     if len(group) > 1:
         cnt = collections.Counter(tuple(sorted(g['attrs'].items())) for g in group)
         if max(cnt.values()) > 1:   # однакові набори параметрів: розрізняємо «Варіант 1/2…»
-            idx = collections.Counter()
-            for g in group:
-                t = tuple(sorted(g['attrs'].items())); idx[t] += 1; g['attrs']['Версія'] = f'Варіант {idx[t]}'
+            byt = collections.defaultdict(list)
+            for g in group: byt[tuple(sorted(g['attrs'].items()))].append(g)
+            for ms in byt.values():
+                if len(ms) > 1:
+                    for g, lab in zip(ms, version_labels(ms)): g['attrs']['Версія'] = lab
         emit(group, key); multi += 1
     else:
         emit(group, key + group[0]['c']); single += 1
@@ -415,4 +430,5 @@ import postprocess
 postprocess.run(products, details)   # підрозділи як на старому сайті та об'єднання дублів
 json.dump(products, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump(details, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'details.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(f'Без ціни (приховано): {len(NOPRICE)}')
 print(f'Позицій: {len(products)} (з вибором варіантів: {multi}, окремих: {single}); варіантів усього: {len(rows)}')
