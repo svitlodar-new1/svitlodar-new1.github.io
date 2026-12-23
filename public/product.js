@@ -64,9 +64,13 @@ function draw(){
   const tot={};Object.entries(v.l||{}).forEach(([k,n])=>{if(n>0){const nm=ST[k]||k;tot[nm]=(tot[nm]||0)+n}});const where=Object.values(tot).reduce((a,n)=>a+n,0);
   const sk=el("div","stk",v.q===null||v.q===undefined?"Під замовлення":v.q>0?"В наявності"+(where?" · "+where+" шт":""):"Немає в наявності");
   sk.style.color=v.q>0?"var(--ok)":v.q===0?"var(--no)":"var(--mut)";r.append(sk);
-  if(v.q!==0){const b=el("div","buy"),q=el("div","qty"),m=el("button",null,"−"),pl=el("button",null,"+"),n=el("span",null,qty);
-    m.onclick=()=>{qty=Math.max(1,qty-1);n.textContent=qty};pl.onclick=()=>{qty++;n.textContent=qty};q.append(m,n,pl);
-    const go=el("button","p go","У кошик");go.onclick=()=>{cart[v.c]=(cart[v.c]||0)+qty;saveCart();toast("Додано в кошик · "+qty+" шт");go.textContent="Перейти до кошика →";go.onclick=()=>location.href="/?cart=1"};
+  if(v.q!==0){const b=el("div","buy"),q=el("div","qty"),m=el("button",null,"−"),pl=el("button",null,"+"),n=el("input","qi"),mx=v.q>0?v.q:Infinity;
+    m.type=pl.type="button";m.setAttribute("aria-label","Менше");pl.setAttribute("aria-label","Більше");
+    n.type="text";n.inputMode="numeric";n.maxLength=5;n.value=qty;n.setAttribute("aria-label","Кількість");
+    const setQ=x=>{x=parseInt(x,10);if(!x||x<1)x=1;if(x>mx){x=mx;toast("Доступно лише "+mx+" шт")}qty=x;n.value=x};
+    n.oninput=()=>{n.value=n.value.replace(/\D/g,"")};n.onchange=()=>setQ(n.value);n.onfocus=()=>n.select();n.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();n.blur()}};
+    m.onclick=()=>setQ(qty-1);pl.onclick=()=>setQ(qty+1);q.append(m,n,pl);
+    const go=el("button","p go","У кошик");go.onclick=()=>{setQ(n.value);cart[v.c]=Math.min((cart[v.c]||0)+qty,mx);saveCart();toast("Додано в кошик · "+qty+" шт");go.textContent="Перейти до кошика →";go.onclick=()=>location.href="/?cart=1"};
     b.append(q,go);r.append(b)}
   const HT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>';
   const fb=el("button","favb"+(favs.has(P.id)?" on":""));fb.type="button";fb.setAttribute("aria-pressed",favs.has(P.id));

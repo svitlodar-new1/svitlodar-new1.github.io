@@ -112,7 +112,7 @@ a.nm{display:block;color:inherit}a.nm:hover{color:var(--ac)}.im{cursor:pointer}.
 .db{overflow:auto;padding:4px 20px 18px;flex:1;overscroll-behavior:contain}
 .cs{padding:16px 0 6px;border-bottom:1px solid var(--bd)}.cs:last-of-type{border-bottom:0}.cs h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:10px}
 .cs h4 i{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--ac2),var(--ac));color:#fff;font:800 12px/24px Montserrat;text-align:center;font-style:normal}
-#dlg .ln{padding:10px 0}#dlg .ln button{width:36px;height:36px;padding:0;border-radius:50%;font-size:18px;line-height:1}#dlg .ln span:nth-child(3){min-width:22px;text-align:center;font-weight:700}#dlg .ln span:last-child{min-width:78px;text-align:right;font-weight:700}
+#dlg .ln{padding:10px 0}#dlg .ln button{width:36px;height:36px;padding:0;border-radius:50%;font-size:18px;line-height:1}#dlg .ln .qi{width:54px;height:36px;padding:0 4px;text-align:center;font-weight:700;font-size:15px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:inherit}#dlg .ln .qi:focus{border-color:var(--ac)}#dlg .ln span:last-child{min-width:78px;text-align:right;font-weight:700}
 #dlg input,#dlg select,#dlg textarea{min-height:46px;border-radius:12px}#dlg textarea{min-height:64px}
 #dlg label{margin-top:12px;font-weight:600}
 .df{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--bd);background:var(--card);padding-bottom:max(14px,env(safe-area-inset-bottom))}
@@ -390,9 +390,14 @@ function lines(){return Object.entries(cart).map(([k,q])=>{const e=byCode[k];if(
 function drawCart(){
   const L=lines(),box=$("lines");box.textContent="";
   L.forEach(x=>{const r=el("div","ln");r.append(el("span",null,x.name));
-    const m=el("button",null,"−"),p=el("button",null,"+"),n=el("span",null,x.qty);
-    m.onclick=()=>{cart[x.code]--;if(cart[x.code]<=0)delete cart[x.code];save();drawCart()};
-    p.onclick=()=>{cart[x.code]++;save();drawCart()};
+    const e0=byCode[x.code],mx=e0&&e0.v.q>0?e0.v.q:Infinity;
+    const m=el("button",null,"−"),p=el("button",null,"+"),n=el("input","qi");
+    m.type=p.type="button";m.setAttribute("aria-label","Менше");p.setAttribute("aria-label","Більше");
+    n.type="text";n.inputMode="numeric";n.maxLength=5;n.value=x.qty;n.setAttribute("aria-label","Кількість");
+    const setQ=v=>{v=parseInt(v,10);if(!v||v<1)v=1;if(v>mx){v=mx;toast("Доступно лише "+mx+" шт")}cart[x.code]=v;save();drawCart()};
+    n.oninput=()=>{n.value=n.value.replace(/\D/g,"")};n.onchange=()=>setQ(n.value);n.onfocus=()=>n.select();n.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();n.blur()}};
+    m.onclick=()=>{if(cart[x.code]<=1){delete cart[x.code];save();drawCart()}else setQ(cart[x.code]-1)};
+    p.onclick=()=>setQ(cart[x.code]+1);
     r.append(m,n,p,el("span",null,money(x.price*x.qty)));box.append(r)});
   if(!L.length)box.append(el("div","msg","Кошик порожній"));
   $("tot").textContent=money(L.reduce((a,x)=>a+x.price*x.qty,0))}
