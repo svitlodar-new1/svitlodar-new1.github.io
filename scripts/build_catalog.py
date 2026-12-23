@@ -212,7 +212,7 @@ for code, e in stock.items():
     price = e['prices'].get('АО') or e['prices'].get('ЛЕ') or (a and a['price'] and round(a['price'], 2)) or 0
     if not price:   # позиції без ціни на сайт не потрапляють, доки в 1С не буде вказано ціну
         NOPRICE.append((code, e['name'])); continue
-    rows.append({'c': code, 's': e['sku'], 'p': price, 'l': e['q'], 'q': sum(e['q'].values()), 'src': re.sub(r'\s{2,}', ' ', CASH_RX.sub(' ', e['name'])).strip(' _'), 'a': a, 'img': sb_img(sb) if sb else '', 'bc': (sb or {}).get('barcode') or '', 'un': (sb or {}).get('units') or '', 'cash': bool(CASH_RX.search(e['name']))})
+    rows.append({'c': code, 'pao': e['prices'].get('АО'), 'ple': e['prices'].get('ЛЕ'), 's': e['sku'], 'p': price, 'l': e['q'], 'q': sum(e['q'].values()), 'src': re.sub(r'\s{2,}', ' ', CASH_RX.sub(' ', e['name'])).strip(' _'), 'a': a, 'img': sb_img(sb) if sb else '', 'bc': (sb or {}).get('barcode') or '', 'un': (sb or {}).get('units') or '', 'cash': bool(CASH_RX.search(e['name']))})
 for sku, a in asf.items():
     if sku in used: continue
     sb = sb_sku.get(sbn(sku)); price = round(a['price'], 2) if a['price'] else 0
@@ -299,6 +299,13 @@ for r in rows:
     masked, attrs, raw = mask(rest, breaker)
     r.update(typ=typ, brand=brand, cat=cat, masked=masked, attrs=attrs, raw=raw)
     groups[norm_key(f'{cat}|{brand}|{typ}|{masked}')].append(r)
+
+# кабель: ціна «АО»; якщо в «АО» і «ЛЕ» ціни різні — береться більша (за рішенням власника)
+CABLE_DIFF = []
+for r in rows:
+    if r.get('cat') == 'Кабель і провід' and r.get('pao') and r.get('ple') and r['pao'] != r['ple']:
+        CABLE_DIFF.append((r['c'], r['src'], r['pao'], r['ple'])); r['p'] = max(r['pao'], r['ple'])
+print(f'Кабель: розбіжностей АО/ЛЕ {len(CABLE_DIFF)} (взято більшу ціну)')
 
 def normcase(s):
     letters = [c for c in s if c.isalpha()]

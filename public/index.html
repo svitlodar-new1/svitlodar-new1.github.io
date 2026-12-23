@@ -198,7 +198,7 @@ button,.ib,.gp,.pg button{-webkit-tap-highlight-color:transparent}
 <div class="db" id="dbody"><div id="ckf">
 <section class="cs"><h4><i>1</i>Ваше замовлення</h4><div id="lines"></div></section>
 <section class="cs"><h4><i>2</i>Контакти</h4><div class="nm3"><label>Прізвище<input id="o_ln" autocomplete="family-name" placeholder="Іваненко"></label><label>Ім’я<input id="o_fn" autocomplete="given-name" placeholder="Іван"></label><label>По батькові (необов’язково)<input id="o_mn" autocomplete="additional-name" placeholder="Петрович"></label></div><input id="o_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-<label>Телефон<input id="o_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="19" placeholder="050 123 45 67"></label>
+<label>Телефон<input id="o_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="17" placeholder="050 123 45 67"></label>
 </section>
 <section class="cs"><h4><i>3</i>Доставка</h4><div class="dmh">Спосіб отримання</div><div id="dmb" class="seg"></div><label style="display:none"><select id="o_dm" style="width:100%"></select></label>
 <div id="dlv"><label id="areaL" hidden>Область<select id="o_area" style="width:100%"></select></label><label>Місто, селище або село<input id="o_city" placeholder="Почніть вводити назву міста, селища або села" autocomplete="off" role="combobox" aria-autocomplete="list"></label><datalist id="cities"></datalist>
@@ -377,6 +377,12 @@ $("fb2").onclick=()=>$("fab").classList.toggle("on");$("about").onclick=()=>$("a
 
 // український мобільний номер: код оператора 039, 050, 063, 066, 067, 068, 073, 091–099 + 7 цифр
 const OPS=new Set(["039","050","063","066","067","068","073","091","092","093","094","095","096","097","098","099"]);
+function fmtPhone(v){let d=String(v).replace(/\D/g,""),pre="";
+  if(d.startsWith("380")||d.startsWith("38")&&d.length>2&&d[2]==="0"||d==="38"){pre="+38 ";d=d.slice(2)}
+  else if(d.startsWith("80")&&d.length>10)d=d.slice(1);
+  d=d.slice(0,10);return pre+[d.slice(0,3),d.slice(3,6),d.slice(6,8),d.slice(8,10)].filter(Boolean).join(" ")}
+{const ph=$("o_phone");ph.addEventListener("input",e=>{const raw=ph.value,del=(e.inputType||"").startsWith("delete");let d=raw.replace(/\D/g,"");
+  if(del&&d==="38")ph.value=/\s$/.test(raw)?"+38 ":"";else if(del&&(d==="3"||d===""))ph.value="";else ph.value=fmtPhone(raw)})}
 function normPhone(t){let d=String(t).replace(/\D/g,"");if(d.startsWith("380"))d=d.slice(2);else if(d.startsWith("80")&&d.length===11)d=d.slice(1);
   else if(d.length===9)d="0"+d;return d.length===10&&OPS.has(d.slice(0,3))?"+38"+d:null}
 function lines(){return Object.entries(cart).map(([k,q])=>{const e=byCode[k];if(!e)return null;
@@ -501,7 +507,7 @@ function validate(){
   if(!ln)add($("o_ln"),"Вкажіть прізвище");else if(!NAMERX.test(ln))add($("o_ln"),"Прізвище: лише літери, від 2 символів");
   if(!fn)add($("o_fn"),"Вкажіть ім’я");else if(!NAMERX.test(fn))add($("o_fn"),"Ім’я: лише літери, від 2 символів");
   if(mn&&!NAMERX.test(mn))add($("o_mn"),"По батькові: лише літери або залиште порожнім");
-  if(!$("o_phone").value.trim())add($("o_phone"),"Вкажіть номер телефону");else if(!phone)add($("o_phone"),"Потрібен український мобільний номер, наприклад 050 123 45 67");
+  if(!$("o_phone").value.trim())add($("o_phone"),"Вкажіть номер телефону");else if(!phone)add($("o_phone"),String($("o_phone").value).replace(/\D/g,"").replace(/^38/,"").length<10?"Введіть повний номер: 10 цифр, наприклад 050 123 45 67":"Такого українського мобільного коду немає. Перевірте номер");
   const pick=isPickup(),city=$("o_city").value.trim(),npc=$("whL").style.display==="block"&&!pick;let addr=npc?$("o_wh").value:$("o_addr").value.trim();
   if(!pick){
     const np=npWh(),listed=!!(NPI&&NPI.length);
