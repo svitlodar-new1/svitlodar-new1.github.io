@@ -203,7 +203,10 @@ CASH_RX = re.compile(r'(?<![A-Za-zА-Яа-яІіЇїЄє0-9])[ФфFf]\s?2(?![A-Z
 sb_used = set()
 rows, used = [], set()
 NOPRICE = []
+_hf = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'hidden_codes.json')
+HIDDEN = {k for k in json.load(open(_hf, encoding='utf-8')) if k != '_'} if os.path.exists(_hf) else set()
 for code, e in stock.items():
+    if code in HIDDEN: continue   # сховано за рішенням власника (data/hidden_codes.json)
     sku = e['sku'].upper(); a = asf.get(sku)
     if a: used.add(sku)
     sb = sb_code.get(code) or (sb_sku.get(sbn(e['sku'])) if e['sku'] else None)
