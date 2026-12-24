@@ -282,6 +282,15 @@ def drop_wrong_descriptions(products, details):
             dd['d'] = ''; n += 1
     return n
 
+MOTION = re.compile(r'датчик\w*\s+(руху|движ)|дат\.\s*(руху|движ)|сенсор\w*\s+руху|детектор\w*\s+руху|датчик\w*\s+присутн', re.I)
+def motion_section(products):
+    # датчики руху — окремий розділ (самі датчики, а не світильники з датчиком)
+    n = 0
+    for p in products:
+        if p['category'] == 'Датчики' and MOTION.search(p['name']):
+            p['category'] = 'Датчики руху'; p.pop('sub', None); n += 1
+    return n
+
 def run(products, details):
     rp = os.path.join(DATA, 'merged_slugs.json')
     red = json.load(open(rp, encoding='utf-8')) if os.path.exists(rp) else {}
@@ -290,6 +299,7 @@ def run(products, details):
     assign_subs(products)      # після об'єднання (щоб підрозділ ураховував усі варіанти)
     rc = recat_other(products)
     print(f'Розкладено з «Інше»: {rc}')
+    print(f'Датчиків руху в окремому розділі: {motion_section(products)}')
     for p in products: p.pop('_kw', None)
     # ланцюжки перенаправлень стискаємо до кінцевої адреси
     live = {p['u'] for p in products}
